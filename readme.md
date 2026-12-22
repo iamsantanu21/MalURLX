@@ -4,7 +4,7 @@
 
 MalURLX is a Chrome extension (Manifest V3) backed by a FastAPI service. It checks the links on a page and marks each one as **safe**, **phishing**, **malware** or **defacement**.
 
-[Website](https://malurlx.netlify.app/) · [Training notebook](notebooks/malurlx_training.ipynb) · [Paper source](paper/main.tex)
+[Website and download](https://iamsantanu21.github.io/MalURLX/) · [Training notebook](notebooks/malurlx_training.ipynb) · [Paper source](paper/main.tex)
 
 <p align="center">
   <img src="docs/images/extension-default.png" alt="MalURLX popup on a search results page" width="45%">
@@ -66,12 +66,20 @@ MalURLX/
 ├── data/               Malicious Phish dataset
 ├── tests/              API and feature tests
 ├── paper/              LaTeX source of the paper
-├── malurl-website/     Landing page (Netlify)
+├── malurl-website/     Landing page (GitHub Pages)
 ├── docs/images/        Screenshots and figures
 └── archive/            Version 1 model and code, kept for reference
 ```
 
-## Quick start
+## Install the extension
+
+1. Download the ZIP from the [MalURLX website](https://iamsantanu21.github.io/MalURLX/) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the `malurlx-extension` folder.
+
+The extension sends the links on each page to the MalURLX server. See the [privacy policy](https://iamsantanu21.github.io/MalURLX/privacy.html).
+
+## Quick start (developers)
 
 Requires Python 3.12 or newer.
 
