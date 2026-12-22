@@ -1,12 +1,7 @@
 name: Deploy website
 
+# Manual only: the site is currently hosted on Netlify
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'malurl-website/**'
-      - 'extension/**'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
