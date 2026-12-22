@@ -292,6 +292,7 @@
           <a href="#install">Install (Dev Mode)</a>
           <a href="#how-it-works">How it works</a>
           <a href="privacy.html">Privacy</a>
+          <a href="https://github.com/iamsantanu21/MalURLX">GitHub</a>
         </nav>
       </div>
     </header>
@@ -309,7 +310,7 @@
           </h1>
           <p class="hero-subtitle">
             MalURLX is an NLP and machine-learning based Chrome extension that helps you
-            classify suspicious URLs as <strong>SAFE, DEFACEMENT, MALWARE</strong>, or
+            classify the links on a page as <strong>SAFE, DEFACEMENT, MALWARE</strong>, or
             <strong>PHISHING</strong> before you click.
           </p>
 
@@ -317,8 +318,8 @@
             <!-- 🔽 Direct ZIP download button -->
             <a
               class="btn-primary"
-              href="https://github.com/iamsantanu21/MalUrl-final/raw/bf954dba81b980dfe382ed7aaab3cba069af352b/MalUrl.zip"
-              download="MalUrl.zip"
+              href="https://iamsantanu21.github.io/MalURLX/malurlx-extension.zip"
+              download="malurlx-extension.zip"
             >
               <span class="icon">⬇️</span>
               <span>Download extension (ZIP)</span>
@@ -339,12 +340,12 @@
           <h2><span>🛡️</span> What MalURLX does</h2>
           <p>
             Behind the scenes, a trained LightGBM model and custom URL feature extractor
-            analyze each URL you submit.
+            analyze the links on the pages you visit.
           </p>
           <ul>
             <li>
               <span class="bullet">•</span>
-              <span>Normalizes the URL and extracts handcrafted features.</span>
+              <span>Normalizes the URL, then extracts character TF-IDF and lexical features.</span>
             </li>
             <li>
               <span class="bullet">•</span>
@@ -355,7 +356,7 @@
             </li>
             <li>
               <span class="bullet">•</span>
-              <span>Processes everything through a FastAPI backend you control.</span>
+              <span>Uses an open-source FastAPI backend that you can also run yourself.</span>
             </li>
           </ul>
         </aside>
@@ -373,9 +374,9 @@
           <li>
             Click
             <strong>“Download extension (ZIP)”</strong> above and save
-            <code>MalUrl.zip</code> to your computer.
+            <code>malurlx-extension.zip</code> to your computer.
           </li>
-          <li>Unzip the file so you get a folder called something like <code>MalUrl</code>.</li>
+          <li>Unzip the file so you get a folder called <code>malurlx-extension</code>.</li>
           <li>Open Google Chrome.</li>
           <li>In the address bar, go to <code>chrome://extensions</code>.</li>
           <li>Turn on <strong>Developer mode</strong> (top-right toggle).</li>
@@ -399,12 +400,12 @@
       <section id="how-it-works">
         <h2>How it works (high level)</h2>
         <p>
-          The Chrome extension sends the URL you enter to a FastAPI backend developed by
+          The Chrome extension sends the links on each page to a FastAPI backend developed by
           <strong>Santanu Mondal</strong>. The backend:
         </p>
         <ol class="dev-steps">
           <li>Normalizes and parses the URL.</li>
-          <li>Extracts a rich set of lexical and structural features.</li>
+          <li>Extracts character TF-IDF and lexical features.</li>
           <li>Feeds those features into a trained LightGBM model.</li>
           <li>
             Returns a label, such as <strong>SAFE</strong> or <strong>PHISHING</strong>,
@@ -414,6 +415,10 @@
         <p>
           Common trusted domains (e.g. <code>google.com</code>, <code>wikipedia.org</code>)
           may be whitelisted by the backend to avoid unnecessary warnings.
+        </p>
+        <p class="hint">
+          MalURLX is a research project. It can miss dangerous links and can flag safe
+          ones, so do not rely on it as your only protection.
         </p>
       </section>
     </main>
