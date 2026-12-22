@@ -4,7 +4,21 @@
 
 MalURLX is a Chrome extension (Manifest V3) backed by a FastAPI service. It checks the links on a page and marks each one as **safe**, **phishing**, **malware** or **defacement**.
 
-[Website and download](https://iamsantanu21.github.io/MalURLX/) · [Training notebook](notebooks/malurlx_training.ipynb) · [Paper source](paper/main.tex)
+<p align="center">
+  <a href="https://github.com/iamsantanu21/MalURLX/raw/main/downloads/malurlx-extension.zip"><img src="https://img.shields.io/badge/Download-Chrome_Extension-22c55e?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download the Chrome extension" height="42"></a>
+  &nbsp;
+  <a href="https://malurlx.netlify.app/"><img src="https://img.shields.io/badge/Visit-Website-0f172a?style=for-the-badge&logo=netlify&logoColor=white" alt="Visit the MalURLX website" height="42"></a>
+</p>
+
+<p align="center"><b>Free · No account needed · Installs in about a minute</b></p>
+
+| 1. Download | 2. Unzip | 3. Turn on Developer mode | 4. Load |
+|:---:|:---:|:---:|:---:|
+| [Get the ZIP](https://github.com/iamsantanu21/MalURLX/raw/main/downloads/malurlx-extension.zip) | Open the downloaded file | Go to `chrome://extensions` and use the top-right switch | Click **Load unpacked** and pick the `malurlx-extension` folder |
+
+> **Privacy:** while scanning is on, the extension sends the links on each page to the MalURLX server. You can turn scanning off in the popup.
+
+[Training notebook](notebooks/malurlx_training.ipynb) · [Paper source](paper/main.tex)
 
 <p align="center">
   <img src="docs/images/extension-default.png" alt="MalURLX popup on a search results page" width="45%">
@@ -62,22 +76,15 @@ The training code and the server use the same feature file, [`malurl_features.py
 MalURLX/
 ├── backend/            FastAPI service, feature code and trained model
 ├── extension/          Chrome extension (Manifest V3)
+├── downloads/          Extension ZIP, ready to install
 ├── notebooks/          Training and evaluation notebook, with results
 ├── data/               Malicious Phish dataset
 ├── tests/              API and feature tests
 ├── paper/              LaTeX source of the paper
-├── malurl-website/     Landing page (GitHub Pages)
+├── malurl-website/     Landing page (Netlify)
 ├── docs/images/        Screenshots and figures
 └── archive/            Version 1 model and code, kept for reference
 ```
-
-## Install the extension
-
-1. Download the ZIP from the [MalURLX website](https://iamsantanu21.github.io/MalURLX/) and unzip it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select the `malurlx-extension` folder.
-
-The extension sends the links on each page to the MalURLX server. See the [privacy policy](https://iamsantanu21.github.io/MalURLX/privacy.html).
 
 ## Quick start (developers)
 
@@ -155,6 +162,17 @@ Run the tests:
 ```bash
 pip install -r requirements-dev.txt
 pytest
+```
+
+## Update the extension ZIP
+
+After changing `extension/`, rebuild the download from the project root:
+
+```bash
+rm -f downloads/malurlx-extension.zip
+cp -r extension malurlx-extension
+zip -r downloads/malurlx-extension.zip malurlx-extension
+rm -r malurlx-extension
 ```
 
 ## Limitations
