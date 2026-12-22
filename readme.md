@@ -1,240 +1,164 @@
-# 🛡️ NLP-Based Browser Extension for Malicious URL and Domain Detection  
-An end-to-end machine learning system for detecting malicious URLs using lexical features, TF-IDF patterns, and gradient boosting classifiers (LightGBM).  
-This project includes:
+# MalURLX
 
-- ✨ **Machine Learning Model** (LightGBM)
-- 🧪 **Feature Engineering Pipeline**
-- 🔍 **URL Analysis Utilities**
-- 🧩 **Browser Extension (Chrome)**
-- ⚙️ **Model Serving API**
-- 📊 **Notebooks for Training & Experimentation**
+**Real-time malicious URL detection in the browser, using character TF-IDF and lexical features.**
 
----
+MalURLX is a Chrome extension (Manifest V3) backed by a FastAPI service. It checks the links on a page and marks each one as **safe**, **phishing**, **malware** or **defacement**.
 
-## 📁 Project Structure
+[Website](https://malurlx.netlify.app/) · [Training notebook](notebooks/malurlx_training.ipynb) · [Paper source](paper/main.tex)
+
+<p align="center">
+  <img src="docs/images/extension-default.png" alt="MalURLX popup on a search results page" width="45%">
+  <img src="docs/images/extension-threat.png" alt="MalURLX marking suspected phishing links" width="45%">
+</p>
+<p align="center"><sub>Screenshots are from version 1.</sub></p>
+
+## Results
+
+Measured on a held-out test set of 94,349 URLs that was not used for training or tuning.
+
+| Class | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| Benign | 0.961 | 0.975 | 0.968 |
+| Defacement | 0.996 | 0.998 | 0.997 |
+| Malware | 0.992 | 0.952 | 0.971 |
+| Phishing | 0.864 | 0.811 | 0.837 |
+| **Overall accuracy** | | | **95.4%** |
+
+| Model | Accuracy | Macro F1 |
+|---|---:|---:|
+| **LightGBM (used)** | 95.4% | 0.943 |
+| XGBoost | 95.5% | 0.943 |
+| Random Forest | 95.4% | 0.942 |
+| LightGBM, lexical features only | 87.4% | 0.827 |
+
+- **Websites never seen in training:** 89.0% accuracy. This is the better guide to real-world use.
+- **Speed:** about 1.2 ms per URL on one CPU core, without network time.
+
+<p align="center"><img src="docs/images/confusion_matrix.png" alt="Confusion matrix on the test set" width="55%"></p>
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Chrome extension] -->|URL| B[FastAPI /predict]
+    B --> C[Normalize URL]
+    C --> D[Character TF-IDF<br/>2 to 6 characters]
+    C --> E[32 lexical features]
+    D --> F[4 linear SVM scores]
+    E --> G[LightGBM]
+    F --> G
+    G -->|label and probabilities| A
+```
+
+1. **Normalize.** The scheme, a leading `www.` and a trailing `/` are removed. In the dataset these depend on how each class was collected, so a model could use them as a false shortcut.
+2. **TF-IDF.** Character n-grams go into one linear SVM per class, giving four scores.
+3. **Classify.** LightGBM combines those scores with 32 lexical features, such as lengths, symbol counts, entropy and suspicious words.
+
+The training code and the server use the same feature file, [`malurl_features.py`](backend/malurl_features.py), so a URL is always processed the same way.
+
+## Project structure
 
 ```
-MalUrl-final/
-│── features.py                     # Feature extraction logic
-│── server-updated.py               # Model inference API
-│── lgb_model.pkl                   # Trained LightGBM model
-│── malicious-tfidf-updated.ipynb   # Training & experimentation notebook
-│── feature_meta.json               # Metadata used during inference
-│── feature_columns.json            # Final feature list used for training
-│── requirements.txt                # Python dependencies
-│── chrome-extension/               # Browser extension source code
-│── README.md
+MalURLX/
+├── backend/            FastAPI service, feature code and trained model
+├── extension/          Chrome extension (Manifest V3)
+├── notebooks/          Training and evaluation notebook, with results
+├── data/               Malicious Phish dataset
+├── tests/              API and feature tests
+├── paper/              LaTeX source of the paper
+├── malurl-website/     Landing page (Netlify)
+├── docs/images/        Screenshots and figures
+└── archive/            Version 1 model and code, kept for reference
 ```
 
----
+## Quick start
 
-## 🚀 Project Overview
+Requires Python 3.12 or newer.
 
-Malicious URLs remain a common attack vector for phishing, malware delivery, and social engineering.  
-This project detects malicious URLs using:
+### 1. Run the API
 
-### ✔ Lexical Features  
-- URL length  
-- Digit, symbol, and dot counts  
-- Suspicious keyword presence  
-- Entropy  
-- TLD and domain patterns  
-
-### ✔ NLP / TF-IDF Vectorization  
-- Character-level TF-IDF  
-- N-gram token patterns  
-
-### ✔ ML Algorithm  
-LightGBM is used for high accuracy, fast prediction time, and strong performance on sparse vector data.
-
----
-
-## 🔧 Setup & Execution (Windows / macOS / Linux)
-
-### **1️⃣ Create & Activate Virtual Environment**
-
-### 🪟 Windows
 ```bash
-python -m venv venv
-venv\Scripts\activate.bat
-```
-
-### 🍎 macOS
-```bash
+git clone https://github.com/iamsantanu21/MalURLX.git
+cd MalURLX
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r backend/requirements.txt
+cd backend
+uvicorn server:app --port 8010
 ```
 
-### 🐧 Linux
+On macOS, LightGBM also needs OpenMP: `brew install libomp`.
+
+Or use Docker:
+
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+docker build -t malurlx backend
+docker run -p 8080:8080 malurlx
 ```
 
----
+### 2. Load the extension
 
-### **2️⃣ Install Dependencies**
-```bash
-pip install -r requirements.txt
-```
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and select the `extension/` folder.
+3. To use your local API, set `API_URL` in `extension/background.js` to `http://127.0.0.1:8010/predict`.
 
----
+## API
 
-### **3️⃣ Start the Server (Uvicorn)**
-```bash
-uvicorn server-updated:app --host 127.0.0.1 --port 8010 --reload
-```
-
-The API runs at:
-```
-http://127.0.0.1:8010
-```
-
----
-
-### **4️⃣ Stop the Server**
-Press:
-```
-CTRL + C
-```
-
----
-
-## ▶️ API Endpoint Usage
-
-### **POST /predict**
-Send a JSON body containing a URL:
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/ping` | Health check |
+| `POST` | `/predict` | Classify one URL |
 
 ```bash
 curl -X POST http://127.0.0.1:8010/predict \
      -H "Content-Type: application/json" \
-     -d '{"url": "http://example-login-free.ru"}'
+     -d '{"url": "http://br-icloud.com.br"}'
 ```
 
-### Example Response:
 ```json
 {
-  "url": "http://example-login-free.ru",
-  "prediction": "malicious",
-  "score": 0.9874
+  "url": "http://br-icloud.com.br",
+  "normalized": "br-icloud.com.br",
+  "prediction": "PHISHING",
+  "probabilities": {"SAFE": 0.011, "DEFACEMENT": 0.000, "MALWARE": 0.000, "PHISHING": 0.989}
 }
 ```
 
----
+URLs on a short trusted list, such as `google.com`, are returned as `SAFE` without using the model. These responses contain `"whitelisted": true`.
 
-## 🧩 Chrome Extension
+### Deploy on Render
 
-The `chrome-extension/` folder contains a working Chrome extension that communicates with your backend API.
+| Setting | Value |
+|---|---|
+| Root directory | `backend` |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `uvicorn server:app --host 0.0.0.0 --port $PORT` |
 
-### 📥 Download Extension
+Also set the environment variable `PYTHON_VERSION` to a 3.13 release.
 
-Download the extension zip file from our website:  
-🔗 **[https://malurlx.netlify.app/](https://malurlx.netlify.app/)**
+## Reproduce the results
 
-### Install Steps:
-1. Download the extension zip file from the link above
-2. Extract the zip file to a folder on your computer
-3. Open `chrome://extensions/` in Chrome  
-4. Enable **Developer Mode** (toggle in top-right corner)  
-5. Click **Load unpacked**  
-6. Select the extracted extension folder  
+Open [`notebooks/malurlx_training.ipynb`](notebooks/malurlx_training.ipynb) in Google Colab or Jupyter and run all cells. It takes roughly 20 to 30 minutes on a CPU.
 
----
+The [Malicious Phish dataset](https://www.kaggle.com/datasets/sid321axn/malicious-urls-dataset) has 651,191 URLs. Removing duplicates and URLs with conflicting labels leaves 628,989, split 70/15/15 into training, validation and test sets.
 
-## 📊 Model Training
+Run the tests:
 
-Training is documented in:
-
-```
-malicious-tfidf-updated.ipynb
+```bash
+pip install -r requirements-dev.txt
+pytest
 ```
 
-Includes:
+## Limitations
 
-- Dataset preprocessing  
-- TF-IDF vectorization  
-- Feature engineering  
-- LightGBM model training  
-- Evaluation metrics  
-- Feature importance analysis  
+- The model reads only the URL. It does not inspect page content or JavaScript.
+- It can flag safe sites, especially ones missing from the dataset. In a quick check it marked pages on arXiv, Overleaf and IRCTC as phishing.
+- About 19% of phishing URLs in the test set were missed.
+- The extension sends the links on each page to the API. Use a local API if you don't want them to leave your computer.
 
----
+This is a research project. Do not rely on it as your only protection.
 
-## 🛠 Feature Engineering
+## Authors
 
-Implemented in `features.py`:
-
-- URL lexical features  
-- Special character ratios  
-- Entropy calculation  
-- Suspicious keyword detection  
-- TF-IDF embedding integration  
-- Normalization & vector assembly  
-
----
-
-## 📦 Key Files
-
-| File | Description |
-|------|-------------|
-| `lgb_model.pkl` | Final trained LightGBM model |
-| `feature_columns.json` | Ordered list of input features |
-| `feature_meta.json` | Metadata for TF-IDF & preprocessing |
-| `server-updated.py` | FastAPI/Uvicorn server for predictions |
-| `features.py` | Feature extraction functions |
-| `malicious-tfidf-updated.ipynb` | Training notebook |
-
----
-
-## 🧪 Example Python Usage
-
-```python
-from features import extract_features
-import joblib
-
-model = joblib.load("lgb_model.pkl")
-
-url = "http://verify-account-security-update.ru"
-
-features = extract_features(url)
-prediction = model.predict([features])[0]
-
-print("Malicious" if prediction == 1 else "Benign")
-```
-
----
-
-## 📈 Sample Model Performance
-
-| Metric | Score |
-|--------|--------|
-| Accuracy | 95–98% |
-| Precision | 94% |
-| Recall | 96% |
-| F1 Score | 95% |
-
----
-
-## 🛡️ Use Cases
-
-- Browser security plugins  
-- Enterprise filtering  
-- Email threat scanning  
-- Phishing URL detection  
-- Threat intelligence enrichment  
-
----
-
-## 📌 Future Improvements
-
-- Add WHOIS/domain age features  
-- Dockerized deployment  
-- Deep learning (CNN/LSTM hybrid)  
-- Add Firefox/Edge version of extension  
-- Larger & real-world datasets  
-
----
-
-## 📝 License
-This project is open-source. Add MIT/Apache License if required.
-
+Santanu Mondal, Ankit Kumar and Amarjeet Paswan
+Department of Computer Science, Pondicherry University, India

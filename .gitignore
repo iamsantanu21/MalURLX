@@ -1,8 +1,26 @@
+# OS and editor
 .DS_Store
+.vscode/
+.idea/
+
+# Python
 __pycache__/
 *.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+venv/
+.venv/
 
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.synctex.gz
 
+# Kept on this computer only: reference PDFs, old exports, build files
+_local_only/
 
-
-
+# Written by the training notebook
+notebooks/malicious_phish.csv
+notebooks/malurl_*
+notebooks/confusion_matrix.png
