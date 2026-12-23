@@ -28,7 +28,22 @@ MalURLX is a Chrome extension (Manifest V3) backed by a FastAPI service. It chec
 
 ## Results
 
-Measured on a held-out test set of 94,349 URLs that was not used for training or tuning.
+### Model in the live server
+
+Trained on the Kaggle dataset plus recent phishing links ([OpenPhish](https://github.com/openphish/public_feed), [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database)) and popular websites ([Chrome UX Report](https://github.com/zakird/crux-top-lists)). Tested on websites that were not used in training:
+
+| Test | Paper model | Server model |
+|---|---:|---:|
+| New phishing links caught (Oct to Dec 2026, 18,224 links) | 85.4% | **90.0%** |
+| Popular sites wrongly flagged (top 10,000) | 47.7% | **0.0%** |
+| Less popular sites wrongly flagged (rank 100,000 to 1 million) | 54.1% | **1.8%** |
+| Safe page links wrongly flagged | 54.4% | **3.8%** |
+
+The server model results include a trusted list of popular sites; sites in the top 100,000 are covered by it, so the third and fourth rows are the better guide to the model itself. The newer model is weaker on the older Kaggle data: 91.8% accuracy, and it catches 61% of the old phishing links instead of 81%.
+
+### Model in the paper
+
+This model is in [`archive/paper_model`](archive/paper_model). Measured on a held-out test set of 94,349 URLs that was not used for training or tuning.
 
 | Class | Precision | Recall | F1 |
 |---|---:|---:|---:|
@@ -74,7 +89,7 @@ The training code and the server use the same feature file, [`malurl_features.py
 
 ```
 MalURLX/
-├── backend/            FastAPI service, feature code and trained model
+├── backend/            FastAPI service, feature code, trained model and trusted-site list
 ├── extension/          Chrome extension (Manifest V3)
 ├── downloads/          Extension ZIP, ready to install
 ├── notebooks/          Training and evaluation notebook, with results
@@ -83,7 +98,7 @@ MalURLX/
 ├── paper/              LaTeX source of the paper
 ├── malurl-website/     Landing page (Netlify)
 ├── docs/images/        Screenshots and figures
-└── archive/            Version 1 model and code, kept for reference
+└── archive/            Paper model, and version 1 kept for reference
 ```
 
 ## Quick start (developers)
@@ -135,11 +150,11 @@ curl -X POST http://127.0.0.1:8010/predict \
   "url": "http://br-icloud.com.br",
   "normalized": "br-icloud.com.br",
   "prediction": "PHISHING",
-  "probabilities": {"SAFE": 0.011, "DEFACEMENT": 0.000, "MALWARE": 0.000, "PHISHING": 0.989}
+  "probabilities": {"SAFE": 0.092, "DEFACEMENT": 0.000, "MALWARE": 0.000, "PHISHING": 0.908}
 }
 ```
 
-URLs on a short trusted list, such as `google.com`, are returned as `SAFE` without using the model. These responses contain `"whitelisted": true`.
+URLs of popular sites on the trusted list, such as `google.com`, are returned as `SAFE` without using the model. These responses contain `"whitelisted": true`.
 
 ### Deploy on Render
 
@@ -151,7 +166,7 @@ URLs on a short trusted list, such as `google.com`, are returned as `SAFE` witho
 
 Also set the environment variable `PYTHON_VERSION` to a 3.13 release.
 
-## Reproduce the results
+## Reproduce the paper results
 
 Open [`notebooks/malurlx_training.ipynb`](notebooks/malurlx_training.ipynb) in Google Colab or Jupyter and run all cells. It takes roughly 20 to 30 minutes on a CPU.
 
@@ -178,8 +193,9 @@ rm -r malurlx-extension
 ## Limitations
 
 - The model reads only the URL. It does not inspect page content or JavaScript.
-- It can flag safe sites, especially ones missing from the dataset. In a quick check it marked pages on arXiv, Overleaf and IRCTC as phishing.
-- About 19% of phishing URLs in the test set were missed.
+- It still flags about 2% to 4% of safe sites outside the trusted list.
+- It misses about 1 in 10 new phishing links, and more of the older ones.
+- Sites on the trusted list are not checked by the model, so a hacked popular site would be missed.
 - The extension sends the links on each page to the API. Use a local API if you don't want them to leave your computer.
 
 This is a research project. Do not rely on it as your only protection.

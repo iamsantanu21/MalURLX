@@ -37,6 +37,7 @@ def test_probabilities_sum_to_one():
 
 def test_trusted_list_matches_real_domains_only():
     assert predict('https://www.google.com/')['whitelisted']
+    assert predict('https://www.irctc.co.in/nget/train-search')['prediction'] == 'SAFE'
     assert 'whitelisted' not in predict('https://google.com.evil.ru/login')
     assert 'whitelisted' not in predict('https://google.com@evil.ru/')
 

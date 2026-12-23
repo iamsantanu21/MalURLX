@@ -30,7 +30,7 @@ function scanLinks() {
 
     const links = Array.from(document.querySelectorAll('a'))
       .map(a => a.href)
-      .filter(href => href);
+      .filter(href => /^https?:/i.test(href));
 
     if (links.length === 0) return;
 
@@ -53,7 +53,7 @@ function scanLinks() {
 
 // ============= LINK HIGHLIGHT FUNCTION =============
 function highlightLink(url, label) {
-  const anchors = document.querySelectorAll(`a[href="${url}"]`);
+  const anchors = Array.from(document.querySelectorAll("a")).filter(a => a.href === url);
   let color = "#ef4444";
   let labelText = label.toUpperCase();
 
@@ -81,8 +81,10 @@ window.addEventListener('load', () => {
   setTimeout(scanLinks, 1000); // small delay for stability
 });
 
+let scanTimer = null;
 const observer = new MutationObserver(() => {
-  setTimeout(scanLinks, 500);
+  if (scanTimer) return; // one scan at a time, however often the page changes
+  scanTimer = setTimeout(() => { scanTimer = null; scanLinks(); }, 1000);
 });
 observer.observe(document.body, { childList: true, subtree: true });
 

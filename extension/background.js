@@ -6,8 +6,33 @@ const API_URL = "https://malurl-final.onrender.com/predict"; // Render backend
 
 let lastResults = [];
 
+// Only public web pages are checked, not chrome:// pages or local addresses
+function isCheckable(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return /^https?:$/.test(protocol) && hostname !== "localhost" && !hostname.startsWith("127.");
+  } catch {
+    return false;
+  }
+}
+
+// Remember answers so that the same link is not sent again and again
+const cache = new Map();
+function fetchPrediction(url) {
+  if (!isCheckable(url)) {
+    return Promise.resolve({ url, prediction: "NOT CHECKED", malicious: false });
+  }
+  if (!cache.has(url)) {
+    if (cache.size > 5000) cache.clear();
+    const answer = requestPrediction(url);
+    cache.set(url, answer);
+    answer.then((r) => { if (r.error) cache.delete(url); });
+  }
+  return cache.get(url);
+}
+
 // Utility: POST to FastAPI
-async function fetchPrediction(url) {
+async function requestPrediction(url) {
   try {
     const response = await fetch(API_URL, {
       method: "POST",
