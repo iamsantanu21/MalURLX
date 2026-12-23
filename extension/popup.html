@@ -2,35 +2,53 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Malicious Website Detector</title>
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <title>MalURLX</title>
   <link rel="stylesheet" href="popup.css">
 </head>
-<body class="bg-gray-100 font-sans">
-  <div class="w-80 p-4 bg-white rounded-lg shadow-lg">
-    <div class="flex items-center justify-between mb-4">
-      <h1 class="text-lg font-semibold text-gray-800">Website Safety Scanner</h1>
-      <img src="icon16.png" alt="Icon" class="w-6 h-6">
-    </div>
-    <div class="mb-4">
-      <div class="flex items-center justify-between">
-        <label for="scan-toggle" class="text-sm text-gray-600">Real-time Scanning</label>
-        <input type="checkbox" id="scan-toggle" class="h-4 w-4 text-blue-600 focus:ring-blue-500 rounded">
-      </div>
-    </div>
-    <div class="bg-gray-50 p-3 rounded-md mb-4 animate-slide-in">
-      <p class="text-sm text-gray-600">Current Page: <span id="page-status" class="font-medium">Checking...</span></p>
-      <p class="text-sm text-gray-600">Malicious Links: <span id="link-count" class="font-medium">0</span></p>
-    </div>
-    <div id="link-list" class="max-h-48 overflow-y-auto mb-4">
-      <h2 class="text-sm font-semibold text-gray-700 mb-2">Suspected Links</h2>
-      <ul id="malicious-links" class="text-xs text-gray-600"></ul>
-    </div>
-    <button id="scan-now" class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition-colors duration-200">
-      Scan Now
+<body>
+  <header>
+    <img src="icon48.png" alt="" width="24" height="24">
+    <h1>MalURLX</h1>
+    <button class="icon" id="scan-now" aria-label="Scan again" title="Scan again">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>
     </button>
-  </div>
+    <button class="icon" id="settings-button" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="settings">
+      <svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>
+    </button>
+  </header>
+
+  <section id="settings" hidden>
+    <h2>Settings</h2>
+    <fieldset>
+      <legend>Check links on</legend>
+      <div class="segments">
+        <label><input type="radio" name="mode" value="device"><span>This computer</span></label>
+        <label><input type="radio" name="mode" value="server"><span>Server</span></label>
+      </div>
+      <p id="mode-note"></p>
+    </fieldset>
+    <label class="switch"><span>Show safe links in green</span><input type="checkbox" role="switch" id="showSafe"></label>
+    <label class="switch"><span>Scan every page automatically</span><input type="checkbox" role="switch" id="autoScan"></label>
+    <button class="text" id="clear">Remove marks from this page</button>
+  </section>
+
+  <main>
+    <div id="status" aria-live="polite">
+      <svg id="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <h2 id="summary">Scanning this page</h2>
+      <p id="details">Reading the links</p>
+    </div>
+    <div id="result">
+      <div id="map" aria-hidden="true"></div>
+      <ol id="links"></ol>
+    </div>
+  </main>
+
+  <footer id="steps" hidden>
+    <button class="step" id="previous">Previous</button>
+    <span id="place"></span>
+    <button class="step main" id="next">Show first link</button>
+  </footer>
   <script src="popup.js"></script>
 </body>
 </html>

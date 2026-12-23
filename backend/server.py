@@ -6,7 +6,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from malurl_features import normalize_url
 from malurl_model import CLASSES, MalURLModel
@@ -29,6 +29,10 @@ app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], all
 
 class Req(BaseModel):
     url: str
+
+
+class BatchReq(BaseModel):
+    urls: list[str] = Field(max_length=500)
 
 
 def classify(proba):
@@ -54,4 +58,20 @@ def predict(req: Req):
                 'probabilities': {l: float(p) for l, p in zip(LABELS, proba)}}
     except Exception:
         log.exception('prediction failed')
+        return JSONResponse(status_code=500, content={'error': 'prediction failed'})
+
+
+@app.post('/predict_batch')
+def predict_batch(req: BatchReq):
+    """Labels for many links in one request, in the same order."""
+    try:
+        norm = [normalize_url(u) for u in req.urls]
+        labels = [LABELS[0]] * len(norm)
+        check = [i for i, n in enumerate(norm) if not trusted.is_trusted(n)]
+        if check:
+            for i, proba in zip(check, model.predict_proba([req.urls[i] for i in check])):
+                labels[i] = classify(proba)
+        return {'predictions': labels}
+    except Exception:
+        log.exception('batch prediction failed')
         return JSONResponse(status_code=500, content={'error': 'prediction failed'})

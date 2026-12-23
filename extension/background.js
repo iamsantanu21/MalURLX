@@ -1,10 +1,83 @@
 // =============================================================
-// 🧠 BACKGROUND SERVICE WORKER — connects Chrome Extension to FastAPI model
+// MalURLX background worker: checks links for the pages and the popup.
+//   "device" mode: the model runs inside the extension (default, no server)
+//   "server" mode: links are sent to the FastAPI server; if it does not
+//                  answer in time, the model inside the extension is used
 // =============================================================
+import { MalURLModel } from "./model.js";
 
-const API_URL = "https://malurl-final.onrender.com/predict"; // Render backend
+const SERVER = "https://malurl-final.onrender.com"; // Render backend
+const SERVER_TIMEOUT = 8000; // ms, a sleeping free server can need a minute
+const SERVER_RETRY = 60000;  // ms to use the device model after the server fails
+const CHUNK = 100;           // links per request
 
-let lastResults = [];
+// ---------- model inside the extension ----------
+let modelPromise = null;
+function deviceModel() {
+  modelPromise ??= MalURLModel.load(async (name) => {
+    const { body } = await fetch(chrome.runtime.getURL("model/" + name));
+    const stream = name.endsWith(".gz") ? body.pipeThrough(new DecompressionStream("gzip")) : body;
+    return new Response(stream).arrayBuffer();
+  }).catch((err) => { modelPromise = null; throw err; });
+  return modelPromise;
+}
+
+async function checkOnDevice(urls) {
+  const model = await deviceModel();
+  return urls.map((url) => ({ prediction: model.predict(url).prediction, source: "device" }));
+}
+
+// ---------- server ----------
+let serverDownUntil = 0;
+let batchSupported = true; // servers before version 2.3 only have /predict
+
+async function post(path, body) {
+  const response = await fetch(SERVER + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(SERVER_TIMEOUT)
+  });
+  if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
+  return response.json();
+}
+
+// Answers for a list of links, all in one request when the server can do that
+async function askServer(urls) {
+  if (batchSupported) {
+    try {
+      const { predictions } = await post("/predict_batch", { urls });
+      if (predictions?.length !== urls.length) throw new Error("incomplete answer");
+      return predictions;
+    } catch (err) {
+      if (err.status !== 404 && err.status !== 405) throw err;
+      batchSupported = false;
+    }
+  }
+  return inParallel(urls, 10, async (url) => (await post("/predict", { url })).prediction);
+}
+
+async function checkOnServer(urls) {
+  if (Date.now() >= serverDownUntil) {
+    try {
+      return (await askServer(urls)).map((p) => ({ prediction: p.toUpperCase(), source: "server" }));
+    } catch (err) {
+      console.warn("Server did not answer, using the model in the extension:", err.message);
+      serverDownUntil = Date.now() + SERVER_RETRY;
+    }
+  }
+  return checkOnDevice(urls);
+}
+
+// ---------- helpers ----------
+async function inParallel(items, workers, job) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(workers, items.length) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await job(items[i]); }
+  }));
+  return out;
+}
 
 // Only public web pages are checked, not chrome:// pages or local addresses
 function isCheckable(url) {
@@ -16,93 +89,54 @@ function isCheckable(url) {
   }
 }
 
-// Remember answers so that the same link is not sent again and again
-const cache = new Map();
-function fetchPrediction(url) {
-  if (!isCheckable(url)) {
-    return Promise.resolve({ url, prediction: "NOT CHECKED", malicious: false });
-  }
-  if (!cache.has(url)) {
-    if (cache.size > 5000) cache.clear();
-    const answer = requestPrediction(url);
-    cache.set(url, answer);
-    answer.then((r) => { if (r.error) cache.delete(url); });
-  }
-  return cache.get(url);
+async function getMode() {
+  return (await chrome.storage.local.get("mode")).mode === "server" ? "server" : "device";
 }
 
-// Utility: POST to FastAPI
-async function requestPrediction(url) {
-  try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url })
-    });
+// ---------- a list of links ----------
+const cache = new Map(); // answers are kept, so scanning a page again is instant
 
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-    const data = await response.json();
-    const label = (data.prediction || "").toUpperCase();
-
-    return {
-      url,
-      prediction: label,
-      malicious: label !== "SAFE",
-      probabilities: data.probabilities || {}
-    };
-  } catch (err) {
-    console.error("❌ API error:", err);
-    return { url, prediction: "UNKNOWN", malicious: false, error: err.message };
+async function checkLinks(urls, onDangerous = () => {}) {
+  const mode = await getMode();
+  if (cache.size > 20000) cache.clear();
+  const answer = (url, r) => ({ url, malicious: !["SAFE", "NOT CHECKED", "UNKNOWN"].includes(r.prediction), ...r });
+  const results = new Map(), open = [];
+  for (const url of new Set(urls)) {
+    const known = cache.get(mode + " " + url);
+    if (known) results.set(url, known);
+    else if (!isCheckable(url)) results.set(url, answer(url, { prediction: "NOT CHECKED" }));
+    else if (new URL(url).origin === SERVER) results.set(url, answer(url, { prediction: "SAFE", source: "own server" }));
+    else open.push(url);
   }
-}
-
-// =============================================================
-// 🔁 Handle Messages from Popup or Content Scripts
-// =============================================================
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  (async () => {
-    switch (message.action) {
-      case "checkUrl":
-        sendResponse(await fetchPrediction(message.url));
-        break;
-
-      case "checkLinks":
-        if (!message.links || !message.links.length) {
-          sendResponse({ results: [] });
-          return;
-        }
-
-        const results = [];
-        for (const link of message.links) {
-          const r = await fetchPrediction(link);
-          results.push(r);
-        }
-        lastResults = results;
-        sendResponse({ results });
-        break;
-
-      case "getLinkResults":
-        sendResponse({ results: lastResults });
-        break;
-
-      case "scanCurrentPage":
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-          if (tabs[0]) chrome.tabs.sendMessage(tabs[0].id, { action: "rescanLinks" });
-        });
-        sendResponse({});
-        break;
-
-      case "toggleScanning":
-        chrome.storage.local.set({ scanningEnabled: message.enabled });
-        sendResponse({});
-        break;
-
-      default:
-        console.warn("⚠️ Unknown action:", message);
-        sendResponse({});
+  const chunks = [];
+  for (let i = 0; i < open.length; i += CHUNK) chunks.push(open.slice(i, i + CHUNK));
+  await inParallel(chunks, mode === "server" ? 3 : 1, async (chunk) => {
+    let list;
+    try {
+      list = await (mode === "server" ? checkOnServer(chunk) : checkOnDevice(chunk));
+    } catch (err) {
+      console.error("Check failed:", err);
+      list = chunk.map(() => ({ prediction: "UNKNOWN", error: err.message }));
     }
-  })();
+    const found = chunk.map((url, i) => answer(url, list[i]));
+    for (const r of found) {
+      results.set(r.url, r);
+      if (r.source === mode) cache.set(mode + " " + r.url, r); // backup answers are not kept
+    }
+    const dangerous = found.filter((r) => r.malicious);
+    if (dangerous.length) onDangerous(dangerous);
+  });
+  return [...results.values()];
+}
 
-  return true; // Keeps sendResponse async
+// ---------- messages from the pages and the popup ----------
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action !== "checkLinks") return;
+  // Mark dangerous links straight away instead of waiting for the whole page
+  const show = (links) => sender.tab && chrome.tabs.sendMessage(
+    sender.tab.id, { action: "maliciousLinks", links }, { frameId: sender.frameId },
+    () => void chrome.runtime.lastError); // the page may be closed by now
+  checkLinks(message.links || [], show)
+    .then((results) => sendResponse({ results }), (err) => sendResponse({ error: err.message }));
+  return true; // the answer comes later
 });

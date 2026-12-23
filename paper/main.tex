@@ -18,25 +18,26 @@
 \IEEEauthorblockA{\textit{Dept. of Computer Science} \\
 \textit{Pondicherry University}\\
 Puducherry, India \\
-24MTNISPY0004}
+24MTNISPY0004@pondiuni.ac.in}
 \and
 \IEEEauthorblockN{Ankit Kumar}
 \IEEEauthorblockA{\textit{Dept. of Computer Science} \\
 \textit{Pondicherry University}\\
 Puducherry, India \\
-24MTCSEPY0009}
+24MTCSEPY0009@pondiuni.ac.in}
 \and
 \IEEEauthorblockN{Amarjeet Paswan}
 \IEEEauthorblockA{\textit{Dept. of Computer Science} \\
 \textit{Pondicherry University}\\
 Puducherry, India \\
-24MTNISPY0001}
+24MTNISPY0001@pondiuni.ac.in}
 }
 
 \maketitle
 
 \begin{abstract}
 The rapid expansion of internet services has been accompanied by a significant rise in cyber threats, particularly those leveraging deceptive Uniform Resource Locators (URLs) for phishing, malware distribution, and website defacement. Since modern malicious URLs often imitate legitimate domains visually or hide harmful intent using sophisticated obfuscation, manual identification by users is highly error-prone. In this paper, we propose a comprehensive, real-time malicious URL detection system that integrates Natural Language Processing (NLP), Machine Learning (ML), and modern browser extension technology. Our methodology incorporates character-level TF-IDF vectorization and extensive lexical feature extraction to train a highly accurate LightGBM classification model. Operating via a Manifest V3 Google Chrome extension, the system securely scans and identifies threats directly within the browser, interfacing with a cloud-deployed FastAPI backend. Evaluated on the Malicious Phish Dataset of approximately 650,000 URLs, our model achieves a robust identification accuracy of 97\%, effectively minimizing false positives and providing users with an unobtrusive, scalable layer of cybersecurity. 
+The fast-growing use of internet services has been coupled with a tremendous increase in cyber threats especially those that make use of deceptive Uniform Resource Locators (URLs) to commit phishing, malware delivery and defacing websites. Because the use of modern malicious URLs that assume the appearance of legitimate domains or conceal malicious intent through complex obfuscation, standard identification by users is very likely to be erroneous. This paper suggests creating a full-fledged, real-time malicious URL detector based on the Natural Language Processing (NLP), Machine Learning (ML), and the latest technology of browser extensions. In our approach, we use character-level TF-IDF vectorization and a massive amount of lexical features to generate one of the most accurate LightGBM classification models. The system is publicly deployed as a Manifest V3 Google Chrome extension, which safely scans and identifies threats on the browser, and communicates with a FastAPI backend deployed in cloud. On the Malicious Phish Dataset of about 650,000 URLs, our model achieves 95.5\% accuracy on the validation set and 95.4\% on the held-out test set, with a false positive rate of 2.5\%, and can offer users a non-obtrusive, scalable, layer of cybersecurity.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -44,51 +45,56 @@ Cybersecurity, Malicious URL Detection, Natural Language Processing, Browser Ext
 \end{IEEEkeywords}
 
 \section{Introduction}
-The exponential proliferation of internet usage has facilitated global access to essential online services, fundamentally reshaping sectors such as banking, e-commerce, cloud computing, and social media. However, this unprecedented growth has simultaneously expanded the attack surface for sophisticated cyber adversaries. Digital threat landscapes are increasingly dominated by phishing campaigns, malware delivery mechanisms, and targeted website defacement attacks, all of which heavily rely on malicious Uniform Resource Locators (URLs) acting as the primary entry vector. These deceptive URLs are meticulously crafted to closely imitate legitimate domains or utilize advanced obfuscation techniques—such as character substitution, homoglyph attacks, and aggressive URL shortening—to bypass both user scrutiny and traditional security filters. The highly sophisticated, ever-evolving nature of modern deceptive URLs renders manual visual inspection alone grossly insufficient, necessitating automated, intelligent, and scalable intervention directly at the point of user interaction \cite{abirami2024holistic}.
+The rapid explosion of internet adoption has enabled access to critical web-based services globally, which have essentially transformed industries like banking and online shopping, cloud computing, and social media. But the very excessive growth has presented at the same time larger attack surface to advanced cyber adversaries. Phishing, malware delivery systems, and targeted site defacement attacks are starting to dominate the digital threat landscapes where all of them significantly depend on malicious Uniform Resource Locators (URLs) as the initial entry point. These fake URLs are carefully designed to extremely resemble legitimate domains or employ high-quality obfuscated methods- character substitution, homoglyph attacks, and abusive URL shortening to avoid user inspection as well as traditional security filters. The extremely advanced, constantly changing character of contemporary fraudulent URLs makes visual only intervention fairly deplorable, and rather, an automated, intelligent, and an automated, intelligent, and adaptive response is required where the user interacts with it and without exception \cite{abirami2024holistic}.
 
-Traditional mechanisms for identifying malicious URLs have historically relied on static blacklisting and reputation-based filtering systems. While these legacy approaches are highly precise and efficient for filtering strictly known historical threats, blacklisting systems possess an inherent, unavoidable latency in identifying newly generated, zero-day threat vectors. The operational mechanics of blacklists dictating that an attack must first occur and be reported before the associated URL is documented means that these systems critically fail against highly targeted spear-phishing campaigns or rapidly mutating algorithmic domain generation attacks (DGAs) \cite{jaiswal2023malicious}. Consequently, recent cybersecurity research has aggressively shifted toward dynamic, predictive detection strategies utilizing intelligent heuristic extraction, semantic analysis, and predictive machine learning modeling capable of extrapolating threat signatures from unseen data.
+Conventional methods of detecting bad URLs have been based on reputation-based filtering systems and blacklists which are not dynamically updated. Although these legacy methods are very specific and effective in selecting the known historical threats, the blacklisting systems have a perpetual or unavoidable latency in tracking the newly minted threat vectors of zero-days. These systems are fundamentally ineffective in response to highly-targeted spear-phishing campaigns or much more rapidly-evolving algorithmic domain generation attacks (DGAs) because that operational logic dictates that an attack should first be experienced and reported before the corresponding URL is recorded \cite{jaiswal2023malicious}. As a result, the most recent studies in cybersecurity have been vigorous in their move towards dynamic and predictive methods of detection based on intelligent heuristic extraction, semantic examination, and predictive machine learning modeling that can extrapolate threat features to unobserved data.
 
-In response to these critical security challenges, this paper presents an automated, robust NLP-based Malicious URL Detection System. Our architecture is designed to proactively analyze URLs in real time by establishing a high-throughput machine learning backend service that communicates dynamically with a bespoke, client-side Chrome Extension. By intelligently leveraging character-level $n$-grams (via Term Frequency-Inverse Document Frequency vectorization) and extracting granular lexical properties of the URL string—such as Shannon entropy, special character frequencies, top-level domain anomalies, and suspicious keyword distributions—we constructed a robust predictive model utilizing the advanced LightGBM/XGBoost gradient-boosting frameworks. 
+To address these severe security issues, an automated, powerful Malicious URL Detection System based on NLP is proposed in this paper. Our architecture is created to actively scan URLs in real time through creating a high throughput machine learning backend service that interacts with a custom, client-side Chrome Extension dynamically. Using smart manipulation of character-level $n$-grams (through Term Frequency-Inverse Document Frequency vectorization) and the derivation of granular lexical characteristics of the URL string, including Shannon entropy, special character frequency, top-level domain aberrations, and suspicious distribution of keywords, we developed a strong predictive model with the help of the LightGBM/XGBoost gradient-boosting frameworks.
 
-The primary contributions of this paper are explicitly outlined as follows:
+The main contributions of this paper are clearly presented as following:
 \begin{enumerate}
-    \item The conceptualization and implementation of a robust dataset preprocessing pipeline incorporating character-level NLP features uniquely suited for structural URL classification rather than semantic text.
-    \item The development of a rapid algorithm for the deterministic extraction of granular lexical features, maximizing classification speed without sacrificing predictive depth.
-    \item The provisioning and hyper-parameter optimization of a highly efficient LightGBM-based model achieving $\approx 97\%$ test accuracy in a complex multi-class prediction environment.
-    \item The end-to-end implementation of a lightweight, live-inference Chrome Extension built strictly using the modern Manifest V3 standards, which securely and visually flags malicious links seamlessly on any visited webpage protecting the end-user locally.
+    \item The design and realization of a powerful pipeline of dataset preprocessing employing character-level NLP features that were not applicable to semantic text but to structural URL classification.
+    \item The creation of a high-speed algorithm to extract classically faster granular lexical features, which does not compromise predictive depth.
+    \item The training and hyper-parameter optimization of a highly efficient LightGBM-based model with 95.4\% test accuracy in a multi-class prediction system.
+    \item The end to end deployment of a lightweight, live-inference Chrome Extension written in a pure form and following the new standards of Manifest V3 which identifies malicious links safely and aesthetically on any webpage visited safeguarding the end-user locally.
 \end{enumerate}
 
 \section{Related Work}
-Recent advancements in cybersecurity have demonstrated the immense potential of integrating machine learning, deep learning, and natural language processing into browser-based security tools for malicious URL detection \cite{marchal2016know, desai2017malicious, jain2018towards}. 
+The recent developments in the field of cybersecurity have shown just how much machine learning, deep learning and natural language processing can be used to complement browser-based security applications in identifying malicious URLs \cite{marchal2016know, desai2017malicious, jain2018towards}. 
 
-Several studies have focused on pure machine learning classifiers for URL screening. For instance, Shantanu et al. \cite{shantanu2021malicious} conducted a comparative study of Logistic Regression, Random Forest, and Support Vector Machines (SVM), establishing that ensemble tree methods like Random Forest yielded the highest accuracy on lexical datasets. Similarly, Wu et al. \cite{wu2023phishing} proved that client-side machine learning models within browser extensions could successfully mitigate threats with minimal latency. 
 
-Deep learning approaches have also been extensively explored to capture sequential patterns in URLs. Arulmozhiselvan et al. \cite{arulmozhiselvan2025real} introduced a real-time phishing detection system using a hybrid CNN and BiLSTM setup operating via a Flask backend. A parallel approach by Jaiswal et al. \cite{jaiswal2023malicious} proposed the \textit{Malicious Address Identifier (MAI)}, a two-layer browser extension employing URL filtering followed by a CNN-BiLSTM layer \cite{das2020deep}. Chen et al. \cite{chen2020malicious} also combined CNNs with initial feature screening to classify phishing pages natively, while other architectures heavily investigated feature-extraction tradeoffs \cite{chen2020intelligent, kumar2017malicious}. 
+There are a number of works on pure machine learning classifiers to screen URLs. An example would be Shantanu et al. \cite{shantanu2021malicious}, where the authors compared several well-known machine learning classifiers on a public dataset of 450,000 URLs. Correspondingly, Wu et al. \cite{wu2023phishing} implemented a browser extension that detects phishing websites in real time using machine learning, with a reported accuracy of up to 97.5\%.
 
-More advanced architectures specifically tailored to URL structure include \textit{URLNet} \cite{le2018urlnet}, which learns non-linear URL representations without requiring manual feature engineering, and \textit{Web2Vec} \cite{feng2020web2vec}, which detects webpages based on NLP embeddings. Further explorations in neural NLP embedding for URL sequences were presented by Chakraborty et al. \cite{chakraborty2017url} and Tajaddodianfar et al. \cite{tajaddodianfar2020texception}, demonstrating the power of character-level heuristics, as well as convolutional sequence frameworks \cite{yang2019detecting}. Sameen et al. \cite{sameen2020phishhaven} developed \textit{PhishHaven}, demonstrating how artificial intelligence can drive efficient real-time evaluation.
+Deep learning approaches have also been extensively explored to capture sequential patterns in URLs. Arulmozhiselvan et al. \cite{arulmozhiselvan2025real} introduced a real-time phishing detection system using a hybrid CNN and BiLSTM setup operating via a Flask backend. A parallel approach by Jaiswal et al. \cite{jaiswal2023malicious} proposed the \textit{Malicious Address Identifier (MAI)}, a two-layer browser extension employing URL filtering followed by a CNN-BiLSTM layer. Das et al. \cite{das2020deep} compared RNN, LSTM, and CNN-LSTM models and found that CNN-LSTM performed best. Chen et al. \cite{chen2020malicious} also combined CNNs with initial feature screening to classify phishing pages natively, while other works investigated feature selection \cite{chen2020intelligent} and multi-layer filtering \cite{kumar2017malicious}. 
 
-The application of NLP is not confined strictly to URL characteristics. Flemark et al. \cite{flemark2025comments} demonstrated a novel framework, CoTH, that uses NLP sentiment analysis on Chrome Web Store user reviews to identify inherently malicious browser extensions. A comprehensive review by Abirami et al. \cite{abirami2024holistic} further emphasized that traditional IDSs must transition to heuristic and semantic AI-driven models to adapt to emerging cyber threats.
+More complex architectures have also been proposed. URLNet learns a non-linear URL representation without manual feature engineering \cite{le2018urlnet}, while Web2Vec \cite{feng2020web2vec} detects phishing webpages directly using NLP embeddings. Chakraborty et al. \cite{chakraborty2017url} classified malicious websites from their URL addresses, Tajaddodianfar et al. \cite{tajaddodianfar2020texception} proposed Texception, a character- and word-level deep learning model for phishing URL detection, and Yang et al. \cite{yang2019detecting} presented a keyword-based convolutional gated-recurrent-unit network. The article by Sameen et al. \cite{sameen2020phishhaven} showcased the way artificial intelligence may be used to facilitate efficient on-the-fly assessment through the creation of a tool called PhishHaven.
 
-Our work builds upon these foundations by substituting computationally heavy neural architectures with a highly optimized, gradient-boosting framework (LightGBM) \cite{ke2017lightgbm} trained on character-level Term Frequency-Inverse Document Frequency (TF-IDF). This configuration offers the superior inference speed and low memory footprint necessary for a responsive, real-time client-side browser extension.
+The application of NLP is not confined strictly to URL characteristics. Flemark et al. \cite{flemark2025comments} described a new framework, CoTH, that involves applying NLP sentiment analysis to Chrome Web Store user reviews to detect web browser extensions that are malicious in nature. A review by Abirami et al. \cite{abirami2024holistic} examined intrusion detection, machine learning, and deep learning methods for detecting malicious browser extensions, and highlighted the importance of proactive detection.
+
+Our work accumulates on them by replacing computationally-reliable neural architectures with a highly tuned, gradient-booster (LightGBM) \cite{ke2017lightgbm} architecture and thus trained on character-level Term Frequency-Inverse Document Frequency (TF-IDF) learning framework. This setup provides the best inference rate and small memory space size required in a responsive real-time client-side browser extension.
+
+
+
 
 \section{Methodology}
 
 \subsection{Dataset Description}
-The model training environment is executed utilizing the comprehensive \textit{Malicious Phish Dataset} procured from the Kaggle repository \cite{kaggle2022phish}. This extensive dataset comprises approximately 650,000 discrete, real-world URLs collected over extended threat intelligence periods. The data represents four uniquely identifiable categories of network intent: 
+The model is trained on the Malicious Phish dataset, which is publicly available on Kaggle \cite{kaggle2022phish}. The dataset contains about 650,000 real-world URLs, each labelled with one of four classes:
 \begin{itemize}
-    \item \textbf{Benign:} Safe, legitimate URIs representing standard, non-malicious web interactions and regular domains.
-    \item \textbf{Phishing:} URLs specifically engineered with deceptive homoglyphs or misleading sub-directories mimicking highly trusted services (e.g., banks, social media logins) intended solely for credential harvesting.
-    \item \textbf{Malware:} Addresses acting as automated distribution hubs or command-and-control (C2) servers for drive-by payload downloads, often characterized by raw IP hostnames.
-    \item \textbf{Defacement:} Links pointing to websites that have been unlawfully overtaken and visually altered by unauthorized actors, often possessing unusual internal site architectures.
+    \item \textbf{Benign:} Safe, non-dangerous URIs denoting standard, non-malicious web interactions and common domains.
+    \item \textbf{Phishing:} URLs specially crafted by providing deceptive homoglyphs or deceptive sub-directories purporting to be services of the utmost trusted by design (e.g., banks, social media authentication) with the single objective of harvesting their credentials.
+    \item \textbf{Malware:} Address used as an automated distribution hub or command and control (C2) server to download drive-by payloads, sometimes in a raw IP hostname format.
+    \item \textbf{Defacement:}Links to websites that have been illegally hijacked and visually compromised by unacceptable agents may have unusual internal site architectures.
 \end{itemize}
-Its widespread and continued adoption in independent academic research guarantees robust baseline benchmarking, extensive reproducibility, and high generalization capabilities for the resultant machine learning model.
+It has been extensively and actively used in independent scholarly studies, ensuring strong baseline benchmarking, broad reproducibility, and strong generalization of the resulting machine learning model. After removing duplicate URLs and URLs with conflicting labels, 628,989 URLs remained. The URL scheme and the \texttt{www} prefix were also removed, because in this dataset they depend on how each class was collected. The dataset was split into training (70\%), validation (15\%), and testing (15\%) sets using stratified sampling to preserve class distribution.
 
 \subsection{NLP Preprocessing and TF-IDF Vectorization}
-Standard natural language processing methodologies traditionally emphasize word-level embeddings or sequential tokenization suitable for human-readable text. However, uniform resource locators inherently defy strict language rules, typically featuring seemingly random alphanumeric tokens, heavily encoded query parameters, and concatenated linguistic fragments spanning multiple subdomains. Therefore, attempting to tokenize a URL by dictionary words yields extremely poor vector sparsity. 
+Traditional methodology Standard natural language processing approaches focus on word-level representations or sequential tokenization that is appropriate to text readable by humans. However, uniform resource locators generally contest traditional language usage, with the characteristic inclusion of apparently randomly generated alpha-numeric tokens, strongly encoded query parameters, and linguistic fragments of various subdomains glued together. Hence, when trying to tokenize a URL with dictionary words one achieves notoriously low sparsity in vectors.
 
-To resolve this bottleneck, our core preprocessing pipeline diverges from classical NLP by utilizing Character-Level Term Frequency-Inverse Document Frequency (TF-IDF). Character $n$-grams efficiently and probabilistically capture underlying structural malicious motifs independent of language syntax (e.g., localized sequences such as \texttt{login-secure}, \texttt{verify-account}, or anomalous geographic endpoints like \texttt{.ru/redirect?token=}). The TF-IDF algorithm penalizes exceedingly common structural strings (such as ``\texttt{http://www.}'') while assigning maximal mathematical weight to rare, highly discriminative character sequences inherently indicative of obfuscation or threat intent.
+In order to address this bottleneck, our base preprocessing pipeline takes the character level deviation of classical NLP through the use of Character-Level Term Frequency-Inverse Document Frequency (TF-IDF). Character $n$-grams efficiently and probabilistically capture underlying structural malicious motifs independent of language syntax (e.g., localized sequences such as \texttt{login-secure}, \texttt{verify-account}, or anomalous geographic endpoints like \texttt{.ru/redirect?token=}). The TF-IDF method marks down an extremely prevalent structure string (such as ``\texttt{.com/}'') while assigning maximal mathematical weight to rare, highly discriminative character sequences inherently indicative of obfuscation or threat intent.
 
-Our vectorizer was initialized with strategic hyper-parameters to balance memory efficiency with maximum predictive reach: an \textit{analyzer} configured strictly for characters rather than words, an \textit{ngram\_range} spanning sequences from 3 to 5 continuous characters, and a strict dimensional vocabulary limit of \textit{max\_features}=5000. This deliberate thresholding serves to manage computational matrix sparsity, dramatically accelerating inference speeds while fully preserving the high discriminative power required by downstream tree-based algorithms.
+To balance between memory usage and predictiveness we set up our vectorizer with the following strategic hyper-parameters: an \textit{analyzer} that was set to use only characters (not words) and use an \textit{ngram\_range} sequences of 2 to 6 consecutive characters, hashed into $2^{20}$ features. This controlled thresholding is a way to control the sparsity of computational matrices, and it significantly speeds up inference time without in any way compromising the high discriminative power conventionally demanded by tree-based methods of inference in the downstream.
+This approach ensures robustness against obfuscation techniques commonly used in malicious URLs, while maintaining computational efficiency.
 
 \subsection{Lexical Feature Engineering}
 In parallel to NLP embeddings, our backend extracts quantitative lexical features. Engineered features act as potent heuristics of malicious intent. Extracted properties include:
@@ -100,7 +106,7 @@ In parallel to NLP embeddings, our backend extracts quantitative lexical feature
 \end{itemize}
 
 \subsection{Machine Learning Classifier}
-LightGBM and XGBoost were evaluated due to their exceptional efficiency in handling large, sparse matrices such as TF-IDF arrays. Ultimately, the LightGBM architecture was selected. LightGBM utilizes histogram-based learning and leaf-wise tree growth, reducing memory usage and significantly accelerating training and inference while mitigating the vanishing gradient problems seen in deep neural approaches.
+LightGBM and XGBoost were evaluated due to their exceptional efficiency in handling large, sparse matrices such as TF-IDF arrays. Ultimately, the LightGBM architecture was selected. The TF-IDF features are first passed to four linear Support Vector Machines, one per class, and their out-of-fold scores are combined with 32 lexical features as the input of LightGBM. LightGBM utilizes histogram-based learning and leaf-wise tree growth, reducing memory usage and significantly accelerating training and inference while mitigating the vanishing gradient problems seen in deep neural approaches.
 
 \section{System Architecture}
 
@@ -113,10 +119,11 @@ The system architecture is bifurcated into a high-performance cloud backend and 
 \end{figure}
 
 \subsection{Machine Learning Backend (FastAPI)}
-The backend model serving layer is orchestrated via FastAPI and deployed on Render. Upon receiving a POST request containing a URL, the server initiates canonicalization, invokes the feature engineering script to rebuild the vector schema, and queries the serialized LightGBM model. The result—comprising the classification label and target probability—is formatted as a JSON response and returned. 
+This layer of backend model is coordinated through FastAPI and runs on Render. The server, after a POST request with a URL, triggers canonicalization, calls the feature engineering script and loads the emphasis of the vector schema and queries the LightGBM model, which has been serialized for efficient inference. The output, which is the classification label and probability of the target, is returned in the form of a JSON response.
 
 \subsection{Browser Extension (Manifest V3) \& Frontend Architecture}
-The client-facing interface is architected as a highly accessible Google Chrome Extension, strictly conforming to the rigorous security, privacy, and performance mandates established by the Manifest V3 API standards. The UI is elegantly styled using the Tailwind CSS framework, ensuring a modern, deeply responsive, and unobtrusive user experience across diverse browser environments. By design, the extension operates as a thin client; it delegates all heavy matrix processing and predictive computation exclusively to the cloud backend. This critical architectural decision ensures zero discernible impact on the end-user's local device CPU, memory, or battery performance, a common pitfall of heavily client-side neural detection systems. As depicted in Fig. \ref{fig:extension_default}, the native popup offers users aggregated security insights. Conversely, Fig. \ref{fig:extension_threat} illustrates the system's dynamic response when actively intercepting a malicious threat.
+The human interface is designed as a high accessibility Google Chrome Extension that fully meets the strict security, privacy, and performance requirements set by the Manifest V3 API standards. The UI is beautifully designed with the Tailwind CSS framework guaranteeing a modern, profoundly responsive and non-intrussive user experience on a variety of browser setups. The extension by design is a thin client, all the heavy matrix processing and predictive computation is done by the cloud backend only. This architectural judgment is crucial to guarantee zero noticeable effect on the local device CPU, memory or battery performance of the end-user, which is a typical trap of neural detection systems that are overly client-side. The native popup provides a user with aggregated security information as shown in Fig. \ref{fig:extension_default}. Fig. \ref{fig:extension_threat} on the other hand shows the dynamically responsive character of the system in the process of actively intercepting a malicious threat.
+
 
 \begin{figure*}[htbp]
 \centering
@@ -131,18 +138,18 @@ The client-facing interface is architected as a highly accessible Google Chrome 
 \label{fig:extension_threat}
 \end{figure*}
 
-The functional logic of the Chrome Extension is structurally divided into discrete operational contexts:
+The Chrome Extension has a functional logic, which is structurally broken down into various operational settings:
 \begin{itemize}
-    \item \textbf{content.js (Active Page Scanner):} This script securely injects directly into the Document Object Model (DOM) of the user's active browsing tab context. It recursively iterates over all anchor (\texttt{<a>}) tags and hyperlinked elements present upon page load, batching and dispatching the extracted URLs asynchronously to the Python backend. Any links algorithmically recognized as active threats are dynamically and visually highlighted directly on the rendered page via precise CSS DOM injection (e.g., painting them red with warning tooltips), physically disrupting and preventing unintended clicks by the uninformed user.
-    \item \textbf{background.js (Service Worker):} Operating outside the bounds of any specific webpage, this ephemeral service worker efficiently coordinates all Cross-Origin Resource Sharing (CORS) network requests between the \texttt{content.js} scanner and the remote Render backend, ensuring compliance with strict browser security policies while maintaining a persistent operational state for badge updates.
-    \item \textbf{popup.js \& HTML Interface:} Providing the primary interactive focal point, the popup allows users to manually trigger a deep rescan of the current active page, visually displays an aggregated, categorized breakdown of the security metrics logged during the current session, and provides manual override functionalities.
+    \item \textbf{content.js (Active Page Scanner):} This code is injected safely into a user browsing environment into the Document Object Model (DOM) of the active tab in the user browsing slat. It recursively scans all anchor (\texttt{<a>}) tag and elements which were rendered by the page load including hyperlinks, and as an asynchronous during page loading batches and sends the extracted URLs to the Python backend. All links identified by the algorithm as active threats are automatically and graphically marked on the rendered page with accurate CSS domain injection (e.g. turning them red and showing warning labels), effectively physically interfering and blocking unexpected clicks on the uneducated user.
+    \item \textbf{background.js (Service Worker):} This cross-domain ephemeral service worker supports coordination of all Cross Origin Resource Sharing (CORS) network requests between the \texttt{content.js} scanner and the remote Render backend in a manner that does not violate harsh browsing security rules, but (fortunately) maintains a stable operating state allowing badge updates to continue. All communication between the extension and backend is secured using HTTPS to ensure data privacy and integrity.
+    \item \textbf{popup.js \& HTML Interface:} The popup, which serves as the main interactive visibility point, enables the user to force a rescan of the current active page, visually present an aggregated categorized breakdown of the metrics of security logs being logged during the current session, and offers the user manual override functionality.
 \end{itemize}
-Additionally, a dedicated external project landing page was developed, bundled, and hosted globally utilizing the Netlify Content Delivery Network (CDN). This site serves as the central distribution point for downloading the production extension, reviewing public transparency documentation, and offering easily accessible tutorials regarding proper cyber hygiene.
+Additionally, a specific external project landing page had been designed, packaged, and deployed worldwide with the help of Netlify Content Delivery Network (CDN). This sitewould be the key office of downloading the extension of production, reviewing publicly available documentation on transparency, and providing the most convenient advice on how to act in the best way in terms of cyber hygiene.
 
 \section{Results and Evaluation}
 
 \subsection{Performance Metrics and Threat Stratification}
-The predictive capacity of the LightGBM machine learning ensemble was rigorously evaluated on heavily imbalanced, real-world isolated validation datasets, intentionally mirroring the heavily skewed distribution of internet traffic. The framework was directly tested against standard baseline methodologies including Random Forest and XGBoost. As detailed in Table \ref{tab:baselines}, while Random Forest produced a marginally higher macro-accuracy (93.3\%), LightGBM (91.0\%) was definitively selected for production deployment due to its vastly superior inference latency and drastically reduced memory footprint, essential architectural requirements for real-time browser extension validation. 
+The LightGBM classifier was evaluated on held-out, class-imbalanced data and compared with two baselines, Random Forest and XGBoost. As shown in Table \ref{tab:baselines}, the three models reach almost the same accuracy, with XGBoost (95.5\%) slightly ahead of LightGBM (95.4\%). LightGBM was selected for deployment because it has the smallest model size (7.5~MB, compared with 9.0~MB for XGBoost and 533~MB for Random Forest), which is useful for real-time URL checking. Without the TF-IDF features, the accuracy of LightGBM falls to 87.4\%.
 
 \begin{table}[htbp]
 \caption{Algorithm Performance Comparison (LightGBM vs Baselines)}
@@ -151,25 +158,25 @@ The predictive capacity of the LightGBM machine learning ensemble was rigorously
 \hline
 \textbf{Model} & \textbf{Accuracy} & \textbf{Precision\textsuperscript{*}} & \textbf{Recall\textsuperscript{*}} & \textbf{F1-Score\textsuperscript{*}} \\
 \hline
-Random Forest & 93.3\% & 0.98 & 0.93 & 0.96 \\
-XGBoost & 91.6\% & 0.98 & 0.88 & 0.93 \\
-LightGBM & 91.0\% & 0.98 & 0.86 & 0.92 \\
+Random Forest & 95.4\% & 0.86 & 0.81 & 0.83 \\
+XGBoost & 95.5\% & 0.87 & 0.81 & 0.84 \\
+LightGBM & 95.4\% & 0.86 & 0.81 & 0.84 \\
 \hline
 \multicolumn{5}{l}{\textsuperscript{*}Metrics reported specifically for the \textit{Phishing} target class.}
 \end{tabular}
 \label{tab:baselines}
 \end{center}
 \end{table}
-
-The aggregated performance breakdown across all target classes is visually summarized via the confusion matrix in Fig. \ref{fig:confusion}. 
+In addition to accuracy, precision, recall, and F1-score were evaluated to ensure balanced performance across all classes.
+The performance breakdown of the aggregated performance across all target classes is picturized graphically through the confusion matrix in Fig. \ref{fig:confusion}. 
 
 \begin{figure}[htbp]
-\centerline{\includegraphics[width=0.45\textwidth]{image/confusion.jpeg}}
+\centerline{\includegraphics[width=0.45\textwidth]{image/confusion_matrix.png}}
 \caption{Confusion Matrix for the LightGBM Classifier}
 \label{fig:confusion}
 \end{figure}
 
-Based on the raw data derived from the evaluation confusion matrix calculations, correct categorical predictions were notably consistent and highly accurate across all distinct security classes (Table \ref{tab:results}).
+According to the raw data obtained by the computation of the evaluation confusion matrix, the correct categorical predictions were significantly consistent and very accurate across the different security classes (Table \ref{tab:results}).
 
 \begin{table}[htbp]
 \caption{Model True Positive Predictions by Threat Class}
@@ -178,98 +185,105 @@ Based on the raw data derived from the evaluation confusion matrix calculations,
 \hline
 \textbf{Security Class} & \textbf{Correctly Identified URLs} \\
 \hline
-Benign & 83,707 \\
-Defacement & 16,335 \\
-Malware & 13,533 \\
-Phishing & 5,703 \\
+Benign & 61,761 \\
+Defacement & 14,262 \\
+Malware & 3,367 \\
+Phishing & 10,657 \\
 \hline
-\textbf{Total True Positives} & \textbf{119,278} \\
+\textbf{Total True Positives} & \textbf{90,047} \\
 \hline
 \end{tabular}
 \label{tab:results}
 \end{center}
 \end{table}
 
-Beyond simple aggregate accuracy, these specific true-positive distributions demonstrate a foundational triumph of the methodology. By successfully identifying nearly 84,000 benign URLs with an exceptionally low False Positive Rate (FPR), the model proves it can operate silently without inundating everyday users with frustrating, unnecessary warning alerts. Simultaneously, properly segregating the nuanced differences between malware distribution domains and simple phishing interfaces indicates that combining rigid, deterministic lexical property equations with the deeper, probabilistic character sequence understandings born of TF-IDF analysis yields a distinctly synergistic detection advantage.
+Along with sheer aggregate accuracy, these discrete true-positive distributions are indicators of an inherent success of the approach. The model demonstrates its capability to run in the background without annoying common users with unwarranted and deceptive warning messages by correctly identifying almost 62,000 benign URLs with a False Positive Rate (FPR) of 2.5\%. At the same time, the effective separation between nuanced boundaries between malware distribution namespaces and normal phishing interfaces, shows that the integration of the strict, deterministic equations of lexical properties and those more probabilistic understanding of character sequences as an outcome of TF-IDF analysis offers an interestingly synergistic detection benefit.
 
 \subsection{Inference Latency and Real-World Applicability}
-Theoretical detection systems frequently suffer from impractical implementation overheads. Traditional static blacklists possess near-zero computational latency but fail catastrophically on novel, zero-day targets. Alternatively, exhaustive deep neural models (such as massive multi-layer CNNs or recurrent Transformers) often invoke substantial algorithmic delays during inference, rendering them frustrating for active browsing \cite{arulmozhiselvan2025real}. 
+Theoretical detection systems frequently suffer from impractical implementation overheads. Conventional static blacklists have close to zero random access time but exhibit disastrous performance on new, zero-day targets. Alternatively, exhaustive deep neural architectures (most importantly massive multi-layer CNNs or recurrent Transformers) may impose significant algorithmic delays on their execution and are thus inconvenient to use in active browsing.
 
-Our production-deployed LightGBM implementation provides an optimal algorithmic middle ground. By rapidly transforming sequential string inputs into sparse matrices and traversing lightweight decision tree pathways, the backend service evaluates and categorizes incoming vectors in strictly under $10$ milliseconds locally. Over standard broadband connections, this guarantees that browser DOM manipulation—the active physical highlighting of hazardous HTML tags—operates virtually instantaneously upon standard page load, thoroughly safeguarding the end-user without introducing any perceptible degradation to the overall User Experience (UX).
 
-\section{Conclusion}
-This paper presented an end-to-end framework capable of real-time detection of malicious web URLs. By synergizing NLP methodologies, particularly character-level TF-IDF vectorization, with precise lexical feature engineering, our LightGBM-based architecture circumvents the limitations of static blacklisting. The integration of this predictive backend with a Manifest V3 browser extension fundamentally shifts cybersecurity defense from passive blockage to active, on-page user protection. Achieving 91\% baseline accuracy with unparalleled speed, the implemented system is robust, scalable, and readily deployable, effectively contributing to a safer digital browsing ecosystem. To guarantee maximum reproducibility and peer transparency, the complete system codebase—including the Chrome frontend, FastAPI backend, and machine learning pipeline—is permanently accessible via our public GitHub repository at \url{https://github.com/iamsantanu21/MalURLX}.
+Our LightGBM implementation offers a practical middle ground between these two extremes. The backend converts each incoming URL into a feature vector and classifies it by traversing the trained decision trees, which takes about $1.2$ milliseconds per URL when measured locally, excluding network time. As a result, dangerous links can be highlighted in the page with little noticeable delay for the user.
+
 
 \subsection{Limitations and Future Work}
-While the presented system exhibits highly robust lexical and semantic URL classification capabilities, it currently does not execute dynamic JavaScript analysis nor visually assess rendered Document Object Models (DOMs) for obfuscated zero-day credential harvesting templates. Consequently, heavily obfuscated phishing pages hosted on newly compromised legitimate domains may occasionally evade strictly lexical detection. Future iterations of this work intend to fundamentally address these systemic limitations by augmenting the server-side architecture with headless browser containerization designed to actively extract post-render structural DOM features, paired concurrently with ensemble deep learning computer vision frameworks to analyze screenshots of the rendered page.
+Although the system shown demonstrates very strong lexical and semantic URL classification features, it does not at present implement dynamic JavaScript screening and graphical evaluation of generated Document Object Models (DOMs) of obfuscated zero-day credential harvesting templates. Due to this, phishing pages with a high degree of obfuscation, which are stored on recently compromised valid domains, can sometimes be impossible to detect in a strict lexical manner. On websites whose domains were not present in the training data, the accuracy falls to 89.0\%, and some legitimate websites are still flagged as phishing. Future versions of this project aim to essentially resolve these systemic constraints by providing headless browser containerization to the server-side architecture where active extraction of post- render structural DOM properties is supported alongside simultaneous analysis of screenshots of the rendered page using ensemble deep learning computer vision systems.
 
-\section*{Acknowledgment}
-This research was conducted under the supervision of Prof. S. Sivasathya at the School of Engineering and Technology, Department of Computer Science, Pondicherry University, Puducherry, India.
+\section{Conclusion}
+This paper presented an end-to-end framework capable of real-time detection of malicious web URLs. Our LightGBM-based model is able to avoid the shortcomings of the traditional blacklisting by synergizing NLP techniques and specifically, character-level TF-IDF vectorization combined with accurate lexical feature engineering. The combination of this predictive backend and a Manifest V3 browser extension is effectively turning the current cybersecurity defense paradigm where passive blockage is used to stop attacks into active, in-page protection to ensure users are secured. The implemented system reached 95.4 percent accuracy at unparalleled speed, making it robust and scalable, and easily deployable, which is effective towards a safer digital browsing ecosystem. The source code is publicly available, as described below.
+
+\section*{Code Availability}
+The source code of this project, named MalURLX, is publicly available on GitHub at \url{https://github.com/iamsantanu21/MalURLX}. The repository contains the Chrome extension, the FastAPI inference server, the feature extraction code, the model training notebook, the trained LightGBM model, and the dataset file used for training.
+
+
+
+% \section*{Acknowledgment}
+% This research was conducted under the supervision of Prof. S. Sivasathya at the School of Engineering and Technology, Department of Computer Science, Pondicherry University, Puducherry, India.
 
 \begin{thebibliography}{00}
 
 \bibitem{abirami2024holistic}
-R. A. K, T. Zonta, and M. Sathiyanarayanan, ``A Holistic Review on Detection of Malicious Browser Extensions and Links using Deep Learning,'' \emph{2024 IEEE 3rd International Conference on AI in Cybersecurity (ICAIC)}, 2024, pp. 1--7.
+R. Abirami K, T. Zonta, and M. Sathiyanarayanan, ``A Holistic Review on Detection of Malicious Browser Extensions and Links using Deep Learning,'' \emph{2024 IEEE 3rd International Conference on AI in Cybersecurity (ICAIC)}, 2024, pp. 1--6, doi: \url{10.1109/ICAIC60265.2024.10433842}.
 
 \bibitem{jaiswal2023malicious}
-O. Jaiswal et al., ``Malicious Address Identifier (MAI): A Browser Extension to Identify Malicious URLs,'' \emph{2023 11th International Conference on Emerging Trends in Engineering \& Technology - Signal and Information Processing}, 2023, pp. 1--6.
+O. Jaiswal et al., ``Malicious Address Identifier (MAI): A Browser Extension to Identify Malicious URLs,'' \emph{2023 11th International Conference on Emerging Trends in Engineering \& Technology - Signal and Information Processing (ICETET-SIP)}, 2023, pp. 1--5, doi: \url{10.1109/ICETET-SIP58143.2023.10151582}.
 
 \bibitem{arulmozhiselvan2025real}
-L. Arulmozhiselvan, K. Sudthan B, and G. V, ``Real-Time-Phishing- URL Detection with a Deep Learning-Based Browser Extension,'' \emph{2025 Tenth International Conference on Science Technology Engineering and Mathematics (ICONSTEM)}, 2025.
+L. Arulmozhiselvan, K. Sudthan B, and G. V, ``Real-Time-Phishing-URL Detection with a Deep Learning-Based Browser Extension,'' \emph{2025 Tenth International Conference on Science Technology Engineering and Mathematics (ICONSTEM)}, 2025, pp. 1--7, doi: \url{10.1109/ICONSTEM65670.2025.11374688}.
 
 \bibitem{flemark2025comments}
-A. Flemark, A. Paulander, and P. Picazo-Sanchez, ``From comments to threats: leveraging NLP to detect malicious browser extensions,'' \emph{Journal of Computer Virology and Hacking Techniques}, vol. 22, no. 8, 2026.
+A. Flemark, A. Paulander, and P. Picazo-Sanchez, ``From comments to threats: leveraging NLP to detect malicious browser extensions,'' \emph{Journal of Computer Virology and Hacking Techniques}, vol. 22, art. no. 8, 2026, doi: \url{10.1007/s11416-025-00578-w}.
 
 \bibitem{shantanu2021malicious}
-Shantanu, B. Janet, and R. J. A. Kumar, ``Malicious URL Detection: A Comparative Study,'' \emph{2021 International Conference on Artificial Intelligence and Smart Systems (ICAIS)}, 2021, pp. 1147--1151.
+Shantanu, B. Janet, and R. J. A. Kumar, ``Malicious URL Detection: A Comparative Study,'' \emph{2021 International Conference on Artificial Intelligence and Smart Systems (ICAIS)}, 2021, pp. 1147--1151, doi: \url{10.1109/ICAIS50930.2021.9396014}.
 
 \bibitem{wu2023phishing}
-C.-Y. Wu, C.-C. Kuo, and C.-S. Yang, ``Phishing Detection with Browser Extension Based on Machine Learning,'' \emph{2023 18th Asia Joint Conference on Information Security (AsiaJCIS)}, 2023, pp. 81--87.
+C.-Y. Wu, C.-C. Kuo, and C.-S. Yang, ``Phishing Detection with Browser Extension Based on Machine Learning,'' \emph{2023 18th Asia Joint Conference on Information Security (AsiaJCIS)}, 2023, pp. 81--87, doi: \url{10.1109/AsiaJCIS60284.2023.00023}.
 
 \bibitem{chen2020malicious}
-Y. Chen, Y. Zhou, Q. Dong, and Q. Li, ``A Malicious URL Detection Method Based on CNN,'' \emph{2020 IEEE Conference on Telecommunications, Optics and Computer Science (TOCS)}, 2020, pp. 23--28.
+Y. Chen, Y. Zhou, Q. Dong, and Q. Li, ``A Malicious URL Detection Method Based on CNN,'' \emph{2020 IEEE Conference on Telecommunications, Optics and Computer Science (TOCS)}, 2020, pp. 23--28, doi: \url{10.1109/TOCS50858.2020.9339761}.
 
 \bibitem{le2018urlnet}
-H. Le, Q. Pham, D. Sahoo, and S. C. H. Hoi, ``URLNet: Learning a URL representation with deep learning for malicious URL detection,'' \emph{arXiv preprint arXiv:1802.03162}, 2018.
+H. Le, Q. Pham, D. Sahoo, and S. C. H. Hoi, ``URLNet: Learning a URL representation with deep learning for malicious URL detection,'' \emph{arXiv preprint arXiv:1802.03162}, 2018, doi: \url{10.48550/arXiv.1802.03162}.
 
 \bibitem{feng2020web2vec}
-J. Feng, L. Zou, O. Ye, and J. Han, ``Web2Vec: Phishing webpage detection method based on multidimensional features driven by deep learning,'' \emph{IEEE Access}, vol. 8, pp. 221214--221224, 2020.
+J. Feng, L. Zou, O. Ye, and J. Han, ``Web2Vec: Phishing webpage detection method based on multidimensional features driven by deep learning,'' \emph{IEEE Access}, vol. 8, pp. 221214--221224, 2020, doi: \url{10.1109/ACCESS.2020.3043188}.
 
 \bibitem{sameen2020phishhaven}
-M. Sameen, K. Han, and S. O. Hwang, ``PhishHaven—An efficient real-time AI phishing URLs detection system,'' \emph{IEEE Access}, vol. 8, pp. 83425--83443, 2020.
+M. Sameen, K. Han, and S. O. Hwang, ``PhishHaven—An efficient real-time AI phishing URLs detection system,'' \emph{IEEE Access}, vol. 8, pp. 83425--83443, 2020, doi: \url{10.1109/ACCESS.2020.2991403}.
 
 \bibitem{das2020deep}
-A. Das, A. Das, A. Datta, S. Si, and S. Barman, ``Deep Approaches on Malicious URL Classification,'' \emph{2020 11th International Conference on Computing, Communication and Networking Technologies (ICCCNT)}, 2020, pp. 1--6.
+A. Das, A. Das, A. Datta, S. Si, and S. Barman, ``Deep Approaches on Malicious URL Classification,'' \emph{2020 11th International Conference on Computing, Communication and Networking Technologies (ICCCNT)}, 2020, pp. 1--6, doi: \url{10.1109/ICCCNT49239.2020.9225338}.
 
 \bibitem{chen2020intelligent}
-Y.-C. Chen, Y.-W. Ma, and J.-L. Chen, ``Intelligent Malicious URL Detection with Feature Analysis,'' \emph{2020 IEEE Symposium on Computers and Communications (ISCC)}, 2020, pp. 1--5.
+Y.-C. Chen, Y.-W. Ma, and J.-L. Chen, ``Intelligent Malicious URL Detection with Feature Analysis,'' \emph{2020 IEEE Symposium on Computers and Communications (ISCC)}, 2020, pp. 1--5, doi: \url{10.1109/ISCC50000.2020.9219637}.
 
 \bibitem{chakraborty2017url}
-G. Chakraborty and T. T. Lin, ``A URL address aware classification of malicious websites for online security during websurfing,'' \emph{2017 IEEE International Conference on Advanced Networks and Telecommunications Systems (ANTS)}, 2017, pp. 1--6.
+G. Chakraborty and T. T. Lin, ``A URL address aware classification of malicious websites for online security during websurfing,'' \emph{2017 IEEE International Conference on Advanced Networks and Telecommunications Systems (ANTS)}, 2017, pp. 1--6, doi: \url{10.1109/ANTS.2017.8384155}.
 
 \bibitem{kumar2017malicious}
-R. Kumar, X. Zhang, H. A. Tariq, and R. U. Khan, ``Malicious URL detection using multi-layer filtering model,'' \emph{2017 14th International Computer Conference on Wavelet Active Media Technology and Information Processing (ICCWAMTIP)}, 2017, pp. 97--100.
+R. Kumar, X. Zhang, H. A. Tariq, and R. U. Khan, ``Malicious URL detection using multi-layer filtering model,'' \emph{2017 14th International Computer Conference on Wavelet Active Media Technology and Information Processing (ICCWAMTIP)}, 2017, pp. 97--100, doi: \url{10.1109/ICCWAMTIP.2017.8301457}.
 
 \bibitem{marchal2016know}
-S. Marchal, K. Saari, N. Singh, and N. Asokan, ``Know your phish: Novel techniques for detecting phishing sites and their targets,'' \emph{IEEE 36th Int. Conf. Distrib. Comput. Syst. (ICDCS)}, 2016, pp. 323--333.
+S. Marchal, K. Saari, N. Singh, and N. Asokan, ``Know your phish: Novel techniques for detecting phishing sites and their targets,'' \emph{IEEE 36th Int. Conf. Distrib. Comput. Syst. (ICDCS)}, 2016, pp. 323--333, doi: \url{10.1109/ICDCS.2016.10}.
 
 \bibitem{desai2017malicious}
-A. Desai, J. Jatakia, R. Naik, and N. Raul, ``Malicious Web content detection using machine leaning,'' \emph{2nd IEEE Int. Conf. Recent Trends Electron., Inf. Commun. Technol. (RTEICT)}, 2017, pp. 1432--1436.
+A. Desai, J. Jatakia, R. Naik, and N. Raul, ``Malicious Web content detection using machine leaning,'' \emph{2nd IEEE Int. Conf. Recent Trends Electron., Inf. Commun. Technol. (RTEICT)}, 2017, pp. 1432--1436, doi: \url{10.1109/RTEICT.2017.8256834}.
 
 \bibitem{jain2018towards}
-A. K. Jain and B. B. Gupta, ``Towards detection of phishing websites on client-side using machine learning based approach,'' \emph{Telecommun. Syst.}, vol. 68, no. 4, pp. 687--700, 2018.
+A. K. Jain and B. B. Gupta, ``Towards detection of phishing websites on client-side using machine learning based approach,'' \emph{Telecommun. Syst.}, vol. 68, no. 4, pp. 687--700, 2018, doi: \url{10.1007/s11235-017-0414-0}.
 
 \bibitem{yang2019detecting}
-W. Yang, W. Zuo, and B. Cui, ``Detecting malicious URLs via a keyword-based convolutional gated-recurrent-unit neural network,'' \emph{IEEE Access}, vol. 7, pp. 29891--29900, 2019.
+W. Yang, W. Zuo, and B. Cui, ``Detecting malicious URLs via a keyword-based convolutional gated-recurrent-unit neural network,'' \emph{IEEE Access}, vol. 7, pp. 29891--29900, 2019, doi: \url{10.1109/ACCESS.2019.2895751}.
 
 \bibitem{tajaddodianfar2020texception}
-F. Tajaddodianfar, J. W. Stokes, and A. Gururajan, ``Texception: A character/word-level deep learning model for phishing URL detection,'' \emph{Proc. IEEE Int. Conf. Acoust., Speech Signal Process. (ICASSP)}, 2020, pp. 2857--2861.
+F. Tajaddodianfar, J. W. Stokes, and A. Gururajan, ``Texception: A character/word-level deep learning model for phishing URL detection,'' \emph{Proc. IEEE Int. Conf. Acoust., Speech Signal Process. (ICASSP)}, 2020, pp. 2857--2861, doi: \url{10.1109/ICASSP40776.2020.9053670}.
 
 \bibitem{ke2017lightgbm}
 G. Ke, Q. Meng, T. Finley, T. Wang, W. Chen, W. Ma, Q. Ye, and T.-Y. Liu, ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,'' \emph{Advances in Neural Information Processing Systems}, vol. 30, pp. 3146--3154, 2017.
 
 \bibitem{kaggle2022phish}
-``Malicious Phish Dataset,'' Kaggle Repository. [Online]. Available: \url{https://www.kaggle.com}.
+``Malicious URLs dataset,'' Kaggle. [Online]. Available: \url{https://www.kaggle.com/datasets/sid321axn/malicious-urls-dataset}.
 
 \end{thebibliography}
 

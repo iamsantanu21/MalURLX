@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -44,3 +45,23 @@ def test_trusted_list_matches_real_domains_only():
 
 def test_lexical_feature_count():
     assert len(LEXICAL) == len(lexical(normalize_url('http://a.com/x?y=1'))) == 32
+
+
+def test_batch_gives_the_same_answers_as_single_requests():
+    urls = ['http://br-icloud.com.br', 'https://www.google.com/', 'https://jisis.org/wp-content/uploads/2025/07/2025.I2.061.pdf', '']
+    r = client.post('/predict_batch', json={'urls': urls})
+    assert r.json()['predictions'] == [predict(u)['prediction'] for u in urls]
+    assert client.post('/predict_batch', json={'urls': []}).json() == {'predictions': []}
+    assert client.post('/predict_batch', json={'urls': ['a.com'] * 501}).status_code == 422
+
+
+def test_extension_contains_the_same_model():
+    """Fails when tools/export_extension_model.py was not run after a model change."""
+    folder = Path(__file__).resolve().parents[1] / 'extension' / 'model'
+    info = json.loads((folder / 'model.json').read_text())
+    trees = server.model.booster.booster_.dump_model()['tree_info']
+    assert info['threshold'] == server.SAFE_THRESHOLD
+    assert info['bias'] == [float(b) for b in server.model.b]
+    assert info['leaves'] == sum(t['num_leaves'] for t in trees)
+    backend = Path(server.HERE) / 'popular_sites.json.gz'
+    assert (folder / 'popular_sites.json.gz').read_bytes() == backend.read_bytes()

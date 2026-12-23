@@ -1,8 +1,8 @@
 # MalURLX
 
-**Real-time malicious URL detection in the browser, using character TF-IDF and lexical features.**
+**Malicious URL detection in the browser, using character TF-IDF and lexical features.**
 
-MalURLX is a Chrome extension (Manifest V3) backed by a FastAPI service. It checks the links on a page and marks each one as **safe**, **phishing**, **malware** or **defacement**.
+MalURLX is a Chrome extension (Manifest V3). Click its icon to check every link on the page you are on. It marks **phishing**, **malware** and **defacement** links, shows where they are on a small map of the page, and takes you to them one by one.
 
 <p align="center">
   <a href="https://github.com/iamsantanu21/MalURLX/raw/main/downloads/malurlx-extension.zip"><img src="https://img.shields.io/badge/Download-Chrome_Extension-22c55e?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download the Chrome extension" height="42"></a>
@@ -16,30 +16,32 @@ MalURLX is a Chrome extension (Manifest V3) backed by a FastAPI service. It chec
 |:---:|:---:|:---:|:---:|
 | [Get the ZIP](https://github.com/iamsantanu21/MalURLX/raw/main/downloads/malurlx-extension.zip) | Open the downloaded file | Go to `chrome://extensions` and use the top-right switch | Click **Load unpacked** and pick the `malurlx-extension` folder |
 
-> **Privacy:** while scanning is on, the extension sends the links on each page to the MalURLX server. You can turn scanning off in the popup.
+The model runs inside the extension, so it is fast, works offline, and links stay on your computer. You can also choose to check links with the MalURLX server.
+
+> **Privacy:** nothing is scanned until you click the icon, unless you turn on automatic scanning. Links leave your computer only if you choose **Server** in the settings.
 
 [Training notebook](notebooks/malurlx_training.ipynb) · [Paper source](paper/main.tex)
 
 <p align="center">
-  <img src="docs/images/extension-default.png" alt="MalURLX popup on a search results page" width="45%">
-  <img src="docs/images/extension-threat.png" alt="MalURLX marking suspected phishing links" width="45%">
+  <img src="docs/images/extension-default.png" alt="MalURLX popup: a map of the page, the list of dangerous links, and Previous and Next buttons" width="30%">
+  <img src="docs/images/extension-threat.png" alt="A phishing link marked on the page, with the MalURLX bar below" width="60%">
 </p>
-<p align="center"><sub>Screenshots are from version 1.</sub></p>
 
 ## Results
 
-### Model in the live server
+### Current model (extension and server)
 
-Trained on the Kaggle dataset plus recent phishing links ([OpenPhish](https://github.com/openphish/public_feed), [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database)) and popular websites ([Chrome UX Report](https://github.com/zakird/crux-top-lists)). Tested on websites that were not used in training:
+Trained on the Kaggle dataset plus recent phishing links ([OpenPhish](https://github.com/openphish/public_feed), [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database)), popular websites ([Chrome UX Report](https://github.com/zakird/crux-top-lists)), and links to journals and universities (from [citation styles](https://github.com/citation-style-language/styles), [Zotero](https://github.com/zotero/translators), [OpenAPC](https://github.com/OpenAPC/openapc-de) and other open repositories, plus generated examples of common journal addresses). Tested on websites that were not used in training:
 
-| Test | Paper model | Server model |
+| Test | Paper model | Current model |
 |---|---:|---:|
-| New phishing links caught (Oct to Dec 2026, 18,224 links) | 85.4% | **90.0%** |
+| New phishing links caught (Oct to Dec 2026, 18,224 links) | 85.4% | **89.3%** |
 | Popular sites wrongly flagged (top 10,000) | 47.7% | **0.0%** |
 | Less popular sites wrongly flagged (rank 100,000 to 1 million) | 54.1% | **1.8%** |
-| Safe page links wrongly flagged | 54.4% | **3.8%** |
+| Safe page links wrongly flagged | 54.4% | **3.0%** |
+| Journal and university links wrongly flagged (4,987 links) | 47.1% | **4.6%** |
 
-The server model results include a trusted list of popular sites; sites in the top 100,000 are covered by it, so the third and fourth rows are the better guide to the model itself. The newer model is weaker on the older Kaggle data: 91.8% accuracy, and it catches 61% of the old phishing links instead of 81%.
+The current model results include a trusted list of popular sites. Sites in the top 100,000 are covered by it, so the lower rows are the better guide to the model itself. The current model is weaker on the older Kaggle data: 91.7% accuracy, and it catches 50% of the old phishing links instead of 81%.
 
 ### Model in the paper
 
@@ -69,31 +71,35 @@ This model is in [`archive/paper_model`](archive/paper_model). Measured on a hel
 
 ```mermaid
 flowchart LR
-    A[Chrome extension] -->|URL| B[FastAPI /predict]
-    B --> C[Normalize URL]
+    A[Links on the page] --> M{Check links on}
+    M -->|This computer| C[Normalize URL]
+    M -->|Server| B[FastAPI] --> C
     C --> D[Character TF-IDF<br/>2 to 6 characters]
     C --> E[32 lexical features]
     D --> F[4 linear SVM scores]
     E --> G[LightGBM]
     F --> G
-    G -->|label and probabilities| A
+    G --> H[Marks on the page<br/>and list in the popup]
 ```
 
 1. **Normalize.** The scheme, a leading `www.` and a trailing `/` are removed. In the dataset these depend on how each class was collected, so a model could use them as a false shortcut.
 2. **TF-IDF.** Character n-grams go into one linear SVM per class, giving four scores.
 3. **Classify.** LightGBM combines those scores with 32 lexical features, such as lengths, symbol counts, entropy and suspicious words.
 
-The training code and the server use the same feature file, [`malurl_features.py`](backend/malurl_features.py), so a URL is always processed the same way.
+The training code and the server use the same feature file, [`malurl_features.py`](backend/malurl_features.py). The extension runs the same model in JavaScript ([`model.js`](extension/model.js)); both gave the same label for all 63,027 URLs in a comparison test.
+
+If the server does not answer within 8 seconds, the extension uses its own model.
 
 ## Project structure
 
 ```
 MalURLX/
 ├── backend/            FastAPI service, feature code, trained model and trusted-site list
-├── extension/          Chrome extension (Manifest V3)
+├── extension/          Chrome extension (Manifest V3), with the model inside
 ├── downloads/          Extension ZIP, ready to install
 ├── notebooks/          Training and evaluation notebook, with results
 ├── data/               Malicious Phish dataset
+├── tools/              Script that converts the model for the extension
 ├── tests/              API and feature tests
 ├── paper/              LaTeX source of the paper
 ├── malurl-website/     Landing page (Netlify)
@@ -130,7 +136,7 @@ docker run -p 8080:8080 malurlx
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and select the `extension/` folder.
-3. To use your local API, set `API_URL` in `extension/background.js` to `http://127.0.0.1:8010/predict`.
+3. To use your local API in **Server** mode, set `SERVER` in `extension/background.js` to `http://127.0.0.1:8010`, and replace the server address in `host_permissions` and `content_security_policy` in `extension/manifest.json`.
 
 ## API
 
@@ -138,6 +144,7 @@ docker run -p 8080:8080 malurlx
 |---|---|---|
 | `GET` | `/ping` | Health check |
 | `POST` | `/predict` | Classify one URL |
+| `POST` | `/predict_batch` | Classify up to 500 URLs: `{"urls": [...]}` returns `{"predictions": [...]}` |
 
 ```bash
 curl -X POST http://127.0.0.1:8010/predict \
@@ -150,7 +157,7 @@ curl -X POST http://127.0.0.1:8010/predict \
   "url": "http://br-icloud.com.br",
   "normalized": "br-icloud.com.br",
   "prediction": "PHISHING",
-  "probabilities": {"SAFE": 0.092, "DEFACEMENT": 0.000, "MALWARE": 0.000, "PHISHING": 0.908}
+  "probabilities": {"SAFE": 0.131, "DEFACEMENT": 0.000, "MALWARE": 0.000, "PHISHING": 0.869}
 }
 ```
 
@@ -179,7 +186,13 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-## Update the extension ZIP
+## Update the extension
+
+After changing the model in `backend/`, convert it for the extension:
+
+```bash
+python tools/export_extension_model.py
+```
 
 After changing `extension/`, rebuild the download from the project root:
 
@@ -193,10 +206,9 @@ rm -r malurlx-extension
 ## Limitations
 
 - The model reads only the URL. It does not inspect page content or JavaScript.
-- It still flags about 2% to 4% of safe sites outside the trusted list.
-- It misses about 1 in 10 new phishing links, and more of the older ones.
+- It still flags about 2% to 5% of safe links outside the trusted list.
+- It misses about 1 in 9 new phishing links, and more of the older ones.
 - Sites on the trusted list are not checked by the model, so a hacked popular site would be missed.
-- The extension sends the links on each page to the API. Use a local API if you don't want them to leave your computer.
 
 This is a research project. Do not rely on it as your only protection.
 

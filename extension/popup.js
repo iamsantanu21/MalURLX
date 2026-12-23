@@ -1,109 +1,148 @@
-// =============================================================
-// 🧠 MALICIOUS URL DETECTOR — POPUP SCRIPT
-// Stable version with safe messaging and color-coded labels
-// =============================================================
+// MalURLX popup: opening it scans the links of the current page, and only that page
+const $ = (id) => document.getElementById(id);
+const KINDS = { PHISHING: "Phishing", MALWARE: "Malware", DEFACEMENT: "Defacement" };
+let places = [], current = -1;
 
-document.addEventListener("DOMContentLoaded", () => {
-  const scanToggle = document.getElementById("scan-toggle");
-  const scanButton = document.getElementById("scan-now");
-  const pageStatus = document.getElementById("page-status");
-  const linkCount = document.getElementById("link-count");
-  const maliciousLinks = document.getElementById("malicious-links");
-
-  // --- Helper for safe messaging ---
-  function safeSendMessage(message, callback) {
-    try {
-      chrome.runtime.sendMessage(message, (response) => {
-        if (chrome.runtime.lastError) {
-          console.warn("⚠️ Message error:", chrome.runtime.lastError.message);
-          callback?.(null);
-          return;
-        }
-        callback?.(response);
-      });
-    } catch (err) {
-      console.error("❌ Runtime messaging failed:", err);
-      callback?.(null);
-    }
+async function askPage(message) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  try {
+    return await chrome.tabs.sendMessage(tab.id, message, { frameId: 0 });
+  } catch {
+    // This tab was open before the extension was installed: add the page script now
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
+    return chrome.tabs.sendMessage(tab.id, message, { frameId: 0 });
   }
+}
 
-  // --- Load scanning toggle state ---
-  chrome.storage.local.get("scanningEnabled", (data) => {
-    scanToggle.checked = data.scanningEnabled !== false;
-  });
+function say(summary, details, state = "") {
+  $("summary").textContent = summary;
+  $("details").textContent = details;
+  document.body.className = state;
+}
 
-  // --- Toggle scanning ---
-  scanToggle.addEventListener("change", () => {
-    safeSendMessage({ action: "toggleScanning", enabled: scanToggle.checked });
-  });
+function make(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
 
-  // --- "Scan Now" button ---
-  scanButton.addEventListener("click", () => {
-    scanButton.disabled = true;
-    scanButton.textContent = "Scanning...";
-    safeSendMessage({ action: "scanCurrentPage" }, () => {
-      scanButton.disabled = false;
-      scanButton.textContent = "Scan Now";
-      updatePopup();
+// ---------- the page in small ----------
+function drawMap(lines) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 1000");
+  svg.setAttribute("preserveAspectRatio", "none");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("vector-effect", "non-scaling-stroke");
+  path.setAttribute("d", [...new Set(lines)].map((y) => `M14 ${y}H86`).join(""));
+  svg.append(path);
+  $("map").replaceChildren(svg, ...places.flatMap((p, i) => {
+    if (p.at === null) return [];
+    const spot = make("button", "spot " + (KINDS[p.prediction] ? p.prediction : "OTHER"));
+    spot.style.top = `${2 + p.at * 96}%`;
+    spot.tabIndex = -1;
+    spot.dataset.i = i;
+    spot.addEventListener("click", () => show(i));
+    return spot;
+  }));
+}
+
+function drawList() {
+  $("links").replaceChildren(...places.map((p, i) => {
+    const li = make("li"), button = make("button", "place " + (KINDS[p.prediction] ? p.prediction : "OTHER"));
+    const host = new URL(p.url).hostname, line = make("span");
+    line.append(make("i", "", KINDS[p.prediction] || "Suspicious"), p.at === null ? ` hidden, ${host}` : ` ${host}`);
+    button.append(make("b", "", p.text || "Link without text"), line);
+    button.title = p.url;
+    button.addEventListener("click", () => show(i));
+    li.append(button);
+    return li;
+  }));
+}
+
+// ---------- one by one ----------
+async function show(index) {
+  const answer = await askPage({ action: "goTo", index }).catch(() => null);
+  if (!answer || answer.index < 0) return;
+  current = answer.index;
+  document.querySelectorAll(".place").forEach((el, i) => el.setAttribute("aria-current", i === current));
+  document.querySelectorAll(".spot").forEach((el) => el.classList.toggle("now", +el.dataset.i === current));
+  document.querySelectorAll(".place")[current]?.scrollIntoView({ block: "nearest" });
+  $("steps").classList.remove("start");
+  $("next").textContent = "Next";
+  $("place").textContent = `${current + 1} of ${places.length}`;
+}
+
+// ---------- scan ----------
+async function scan() {
+  $("scan-now").disabled = true;
+  places = [];
+  current = -1;
+  $("steps").hidden = true;
+  say("Scanning this page", "Reading the links", "message");
+  const start = performance.now();
+  try {
+    const r = await askPage({ action: "scanPage" });
+    if (r.error) throw new Error(r.error);
+    places = r.places;
+    const n = places.length, time = performance.now() - start;
+    const where = r.sources.map((s) => (s === "server" ? "on the server" : "on this computer")).join(" and ");
+    const details = `${r.checked} link${r.checked === 1 ? "" : "s"} checked ${where} in ${time < 100 ? "under 0.1" : (time / 1000).toFixed(1)} s` + (r.failed ? `. ${r.failed} could not be checked` : "");
+    if (n) say(`${n} dangerous link${n === 1 ? "" : "s"}`, details);
+    else if (r.checked) say("No dangerous links", details, "clear");
+    else say("No links here", "This page has no web links to check.", "message");
+    drawMap(r.map);
+    drawList();
+    $("steps").hidden = n === 0 || !$("settings").hidden;
+    $("steps").classList.add("start");
+    $("next").textContent = n === 1 ? "Show the link" : "Show first link";
+  } catch (err) {
+    console.warn(err);
+    say("This page can't be scanned", "Chrome keeps extensions off its own pages and the Web Store. Open a normal web page and try again.", "message");
+  }
+  $("scan-now").disabled = false;
+}
+
+// ---------- settings ----------
+function describeMode(mode) {
+  $("mode-note").textContent = mode === "server"
+    ? "Links are sent to the MalURLX server."
+    : "Fast and private. Links stay with you, and it works offline.";
+}
+
+(async () => {
+  scan();
+  const saved = await chrome.storage.local.get(["mode", "showSafe", "autoScan"]);
+  const mode = saved.mode === "server" ? "server" : "device";
+  document.querySelector(`input[value="${mode}"]`).checked = true;
+  describeMode(mode);
+  document.querySelectorAll('input[name="mode"]').forEach((input) =>
+    input.addEventListener("change", async () => {
+      describeMode(input.value);
+      await chrome.storage.local.set({ mode: input.value });
+      scan();
+    }));
+  for (const id of ["showSafe", "autoScan"]) {
+    $(id).checked = saved[id] === true;
+    $(id).addEventListener("change", async () => {
+      await chrome.storage.local.set({ [id]: $(id).checked });
+      if (id === "showSafe") scan();
     });
+  }
+  $("settings-button").addEventListener("click", () => {
+    const open = $("settings").hidden;
+    $("settings").hidden = !open;
+    document.querySelector("main").hidden = open;
+    $("steps").hidden = open || places.length === 0;
+    $("settings-button").setAttribute("aria-expanded", open);
+    $("settings-button").title = open ? "Back to the results" : "Settings";
+    $("settings-button").ariaLabel = $("settings-button").title;
   });
-
-  // --- Update popup information ---
-  function updatePopup() {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (!tabs[0]) {
-        pageStatus.textContent = "Error: No active tab";
-        return;
-      }
-
-      const currentUrl = tabs[0].url;
-      safeSendMessage({ action: "checkUrl", url: currentUrl }, (response) => {
-        if (!response) {
-          pageStatus.textContent = "⚠️ Background inactive";
-          pageStatus.className = "text-gray-600 font-medium";
-          return;
-        }
-        const label = response.prediction || (response.malicious ? "MALICIOUS" : "SAFE");
-        updatePageStatus(label);
-      });
-
-      // Get link results
-      safeSendMessage({ action: "getLinkResults" }, (response) => {
-        if (!response || !response.results) {
-          linkCount.textContent = "0";
-          return;
-        }
-
-        linkCount.textContent = response.results.filter(r => r.malicious).length;
-        maliciousLinks.innerHTML = "";
-        response.results
-          .filter(r => r.malicious)
-          .forEach(r => {
-            const li = document.createElement("li");
-            li.textContent = `${r.url} (${r.prediction || "MALICIOUS"})`;
-            li.className = `p-2 mb-1 rounded break-all ${getLabelColorClass(r.prediction)}`;
-            maliciousLinks.appendChild(li);
-          });
-      });
-    });
-  }
-
-  // --- Label color mapping ---
-  function updatePageStatus(label) {
-    pageStatus.textContent = label;
-    pageStatus.className = `font-semibold ${getLabelColorClass(label)} text-sm px-2 py-1 rounded`;
-  }
-
-  function getLabelColorClass(label) {
-    switch ((label || "").toUpperCase()) {
-      case "PHISHING": return "bg-red-100 text-red-700";
-      case "MALWARE": return "bg-orange-100 text-orange-700";
-      case "DEFACEMENT": return "bg-purple-100 text-purple-700";
-      case "SAFE": return "bg-green-100 text-green-700";
-      default: return "bg-yellow-100 text-yellow-700";
-    }
-  }
-
-  // --- Initialize popup ---
-  updatePopup();
-});
+  $("scan-now").addEventListener("click", scan);
+  $("previous").addEventListener("click", () => show(current - 1));
+  $("next").addEventListener("click", () => show(current + 1));
+  $("clear").addEventListener("click", async () => {
+    await askPage({ action: "clearPage" }).catch(() => {});
+    window.close();
+  });
+})();

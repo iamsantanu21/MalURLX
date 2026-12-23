@@ -1,25 +1,28 @@
 {
   "manifest_version": 3,
-  "name": "Malicious Website Detector",
-  "version": "2.0.0",
-  "description": "Detects malicious or phishing websites using a local or cloud AI model.",
+  "name": "MalURLX - Malicious Link Detector",
+  "version": "2.4.0",
+  "description": "Click to scan the links of a page for phishing, malware and defacement. Works on your computer or with a server.",
   "permissions": [
-    "declarativeNetRequest",
-    "declarativeNetRequestFeedback",
-    "storage",
-    "tabs",
-    "activeTab"
+    "activeTab",
+    "scripting",
+    "storage"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "https://malurl-final.onrender.com/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"]
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ]
     }
   ],
   "action": {
@@ -28,7 +31,8 @@
       "16": "icon16.png",
       "48": "icon48.png",
       "128": "icon128.png"
-    }
+    },
+    "default_title": "Scan this page with MalURLX"
   },
   "icons": {
     "16": "icon16.png",
@@ -36,7 +40,7 @@
     "128": "icon128.png"
   },
   "content_security_policy": {
-  "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://malurl-final.onrender.com https://* http://127.0.0.1:* http://localhost:*;"
-}
-
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://malurl-final.onrender.com;"
+  },
+  "minimum_chrome_version": "110"
 }

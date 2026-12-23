@@ -356,7 +356,7 @@
             </li>
             <li>
               <span class="bullet">•</span>
-              <span>Uses an open-source FastAPI backend that you can also run yourself.</span>
+              <span>Shows where each dangerous link is, and takes you there one by one.</span>
             </li>
           </ul>
         </aside>
@@ -400,8 +400,9 @@
       <section id="how-it-works">
         <h2>How it works (high level)</h2>
         <p>
-          The Chrome extension sends the links on each page to a FastAPI backend developed by
-          <strong>Santanu Mondal</strong>. The backend:
+          Nothing happens until you click the extension icon. It then checks the links on
+          that page with a model that runs inside the extension, developed by
+          <strong>Santanu Mondal</strong>. The model:
         </p>
         <ol class="dev-steps">
           <li>Normalizes and parses the URL.</li>
@@ -414,7 +415,7 @@
         </ol>
         <p>
           Common trusted domains (e.g. <code>google.com</code>, <code>wikipedia.org</code>)
-          may be whitelisted by the backend to avoid unnecessary warnings.
+          are on a trusted list, to avoid unnecessary warnings.
         </p>
         <p class="hint">
           MalURLX is a research project. It can miss dangerous links and can flag safe
