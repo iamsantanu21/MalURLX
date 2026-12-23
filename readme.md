@@ -7,7 +7,7 @@ MalURLX is a Chrome extension (Manifest V3). Click its icon to check every link 
 <p align="center">
   <a href="https://github.com/iamsantanu21/MalURLX/raw/main/downloads/malurlx-extension.zip"><img src="https://img.shields.io/badge/Download-Chrome_Extension-22c55e?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download the Chrome extension" height="42"></a>
   &nbsp;
-  <a href="https://malurlx.netlify.app/"><img src="https://img.shields.io/badge/Visit-Website-0f172a?style=for-the-badge&logo=netlify&logoColor=white" alt="Visit the MalURLX website" height="42"></a>
+  <a href="https://iamsantanu21.github.io/projects/MalURLX/"><img src="https://img.shields.io/badge/Visit-Website-0f172a?style=for-the-badge&logo=github&logoColor=white" alt="Visit the MalURLX website" height="42"></a>
 </p>
 
 <p align="center"><b>Free · No account needed · Installs in about a minute</b></p>
@@ -102,7 +102,7 @@ MalURLX/
 ├── tools/              Script that converts the model for the extension
 ├── tests/              API and feature tests
 ├── paper/              LaTeX source of the paper
-├── malurl-website/     Landing page (Netlify)
+├── malurl-website/     Old landing page (the website is now on the portfolio site)
 ├── docs/images/        Screenshots and figures
 └── archive/            Paper model, and version 1 kept for reference
 ```
