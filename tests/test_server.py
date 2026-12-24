@@ -20,7 +20,7 @@ def predict(url):
 
 
 def test_ping():
-    assert client.get('/ping').json() == {'status': 'ok'}
+    assert client.get('/ping').json() == {'status': 'ok', 'model': server.model.version}
 
 
 def test_scheme_and_www_do_not_change_the_result():
@@ -63,5 +63,13 @@ def test_extension_contains_the_same_model():
     assert info['threshold'] == server.SAFE_THRESHOLD
     assert info['bias'] == [float(b) for b in server.model.b]
     assert info['leaves'] == sum(t['num_leaves'] for t in trees)
-    backend = Path(server.HERE) / 'popular_sites.json.gz'
-    assert (folder / 'popular_sites.json.gz').read_bytes() == backend.read_bytes()
+    assert info['thresholdKnown'] == server.KNOWN_THRESHOLD
+    for name in ('popular_sites.json.gz', 'known_sites.bin.gz'):
+        assert (folder / name).read_bytes() == (Path(server.HERE) / name).read_bytes()
+
+
+def test_known_sites_match_real_domains_only():
+    assert 'wikipedia.org/wiki/Phishing' in server.known
+    assert 'en.wikipedia.org' in server.known
+    for u in ('wikipedia.org.evil.ru/x', 'wikipedia.org@evil.ru', 'vercel.app', 'github.io', ''):
+        assert u not in server.known

@@ -18,7 +18,7 @@ MalURLX is a Chrome extension (Manifest V3). Click its icon to check every link 
 
 The model runs inside the extension, so it is fast, works offline, and links stay on your computer. You can also choose to check links with the MalURLX server.
 
-> **Privacy:** nothing is scanned until you click the icon, unless you turn on automatic scanning. Links leave your computer only if you choose **Server** in the settings.
+> **Privacy:** nothing is scanned until you click the icon, unless you turn on automatic scanning. Links leave your computer only if you choose **Server** in the settings. The extension downloads public lists of reported links from GitHub; your links are not part of that request.
 
 [Training notebook](notebooks/malurlx_training.ipynb) · [Paper source](paper/main.tex)
 
@@ -29,19 +29,24 @@ The model runs inside the extension, so it is fast, works offline, and links sta
 
 ## Results
 
-### Current model (extension and server)
+### Current model (version 2.5.0, extension and server)
 
-Trained on the Kaggle dataset plus recent phishing links ([OpenPhish](https://github.com/openphish/public_feed), [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database)), popular websites ([Chrome UX Report](https://github.com/zakird/crux-top-lists)), and links to journals and universities (from [citation styles](https://github.com/citation-style-language/styles), [Zotero](https://github.com/zotero/translators), [OpenAPC](https://github.com/OpenAPC/openapc-de) and other open repositories, plus generated examples of common journal addresses). Tested on websites that were not used in training:
+Trained on about 793,000 links. Every test below uses websites that were not used in training, and the first two rows use only sites first reported on 10 to 23 December 2026, after the training data ends. The reported-links list described below is not counted in these results.
 
-| Test | Paper model | Current model |
-|---|---:|---:|
-| New phishing links caught (Oct to Dec 2026, 18,224 links) | 85.4% | **89.3%** |
-| Popular sites wrongly flagged (top 10,000) | 47.7% | **0.0%** |
-| Less popular sites wrongly flagged (rank 100,000 to 1 million) | 54.1% | **1.8%** |
-| Safe page links wrongly flagged | 54.4% | **3.0%** |
-| Journal and university links wrongly flagged (4,987 links) | 47.1% | **4.6%** |
+| Test | Links | Version 2.4.0 | Version 2.5.0 |
+|---|---:|---:|---:|
+| New phishing caught, OpenPhish | 3,235 | 92.0% | **96.4%** |
+| New phishing caught, TweetFeed | 1,057 | 49.8% | **68.4%** |
+| Phishing caught, JPCERT/CC | 4,000 | 68.6% | **93.8%** |
+| Scam sites caught, Destroylist | 4,000 | 36.5% | **79.2%** |
+| Malware links caught, TweetFeed | 2,524 | 79.4% | **92.1%** |
+| Safe page links wrongly flagged, sites outside the top 1 million | 4,431 | 13.8% | **3.4%** |
+| Journal and university links wrongly flagged | 4,484 | 4.2% | **2.7%** |
+| Safe software downloads wrongly flagged | 465 | 22.4% | **0.9%** |
 
-The current model results include a trusted list of popular sites. Sites in the top 100,000 are covered by it, so the lower rows are the better guide to the model itself. The current model is weaker on the older Kaggle data: 91.7% accuracy, and it catches 50% of the old phishing links instead of 81%.
+False alarms on sites in the top 1 million are below 1%, but that figure is helped by the list of established sites, so the rows above are the better guide. On the older Kaggle data the current model is weaker than the paper model: 89.6% accuracy against 95.4%, because many old phishing links there look like ordinary pages.
+
+**Training sources.** Dangerous links: [OpenPhish](https://github.com/openphish/public_feed), [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), [JPCERT/CC](https://github.com/JPCERTCC/phishurl-list), [TweetFeed](https://github.com/0xDanielLopez/TweetFeed), [Criminal IP](https://github.com/criminalip/Daily-Mal-Phishing), [Destroylist](https://github.com/phishdestroy/destroylist) and the Kaggle dataset. Safe links: [Chrome UX Report](https://github.com/zakird/crux-top-lists), links to journals and universities, and page and download links collected from about 50 open repositories, such as Homebrew, yt-dlp, MDN and recipe-scrapers.
 
 ### Model in the paper
 
@@ -80,13 +85,17 @@ flowchart LR
     E --> G[LightGBM]
     F --> G
     G --> H[Marks on the page<br/>and list in the popup]
+    R[Newly reported links<br/>updated every 6 hours] --> H
 ```
 
 1. **Normalize.** The scheme, a leading `www.` and a trailing `/` are removed. In the dataset these depend on how each class was collected, so a model could use them as a false shortcut.
 2. **TF-IDF.** Character n-grams go into one linear SVM per class, giving four scores.
 3. **Classify.** LightGBM combines those scores with 32 lexical features, such as lengths, symbol counts, entropy and suspicious words.
 
-The training code and the server use the same feature file, [`malurl_features.py`](backend/malurl_features.py). The extension runs the same model in JavaScript ([`model.js`](extension/model.js)); both gave the same label for all 63,027 URLs in a comparison test.
+The training code and the server use the same feature file, [`malurl_features.py`](backend/malurl_features.py). The extension runs the same model in JavaScript ([`model.js`](extension/model.js)); both gave the same label for all 61,753 URLs in a comparison test.
+
+4. **Established sites.** About 1.3 million established sites that no feed has reported are still checked, but the model must be much more certain before it warns.
+5. **Newly reported links.** The extension downloads two public lists (OpenPhish and TweetFeed) when a scan finds its copy older than 6 hours, and marks those links as "Reported". See [`feed.js`](extension/feed.js).
 
 If the server does not answer within 8 seconds, the extension uses its own model.
 
@@ -99,7 +108,7 @@ MalURLX/
 ├── downloads/          Extension ZIP, ready to install
 ├── notebooks/          Training and evaluation notebook, with results
 ├── data/               Malicious Phish dataset
-├── tools/              Script that converts the model for the extension
+├── tools/              Model converter for the extension, and training scripts
 ├── tests/              API and feature tests
 ├── paper/              LaTeX source of the paper
 ├── malurl-website/     Old landing page (the website is now on the portfolio site)
@@ -157,7 +166,7 @@ curl -X POST http://127.0.0.1:8010/predict \
   "url": "http://br-icloud.com.br",
   "normalized": "br-icloud.com.br",
   "prediction": "PHISHING",
-  "probabilities": {"SAFE": 0.131, "DEFACEMENT": 0.000, "MALWARE": 0.000, "PHISHING": 0.869}
+  "probabilities": {"SAFE": 0.192, "DEFACEMENT": 0.000, "MALWARE": 0.000, "PHISHING": 0.807}
 }
 ```
 
@@ -188,7 +197,7 @@ pytest
 
 ## Update the extension
 
-After changing the model in `backend/`, convert it for the extension:
+The scripts that collected the data and trained the current model are in `tools/training/` (kept for reference; paths need adjusting). After changing the model in `backend/`, convert it for the extension:
 
 ```bash
 python tools/export_extension_model.py
@@ -206,8 +215,8 @@ rm -r malurlx-extension
 ## Limitations
 
 - The model reads only the URL. It does not inspect page content or JavaScript.
-- It still flags about 2% to 5% of safe links outside the trusted list.
-- It misses about 1 in 9 new phishing links, and more of the older ones.
+- It still flags about 3 in 100 safe links on lesser-known sites.
+- It misses some new threats: about 4% of new OpenPhish links and about 30% of the harder TweetFeed ones.
 - Sites on the trusted list are not checked by the model, so a hacked popular site would be missed.
 
 This is a research project. Do not rely on it as your only protection.

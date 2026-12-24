@@ -1,1 +1,1 @@
-{"nHash": 1048576, "ngram": [2, 6], "classes": ["SAFE", "DEFACEMENT", "MALWARE", "PHISHING"], "bias": [0.13543058931827545, -1.3760384321212769, -1.097922682762146, -0.1004219725728035], "threshold": 0.4, "nodes": 99200, "leaves": 100800, "trees": 1600}
+{"nHash": 1048576, "ngram": [2, 6], "classes": ["SAFE", "DEFACEMENT", "MALWARE", "PHISHING"], "bias": [-0.3092805743217468, -1.32828950881958, -0.9054185748100281, 0.2267504185438156], "threshold": 0.4, "thresholdKnown": 0.05, "version": "2026-12-24", "knownSites": 1352951, "nodes": 99200, "leaves": 100800, "trees": 1600}

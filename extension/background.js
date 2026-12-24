@@ -3,8 +3,10 @@
 //   "device" mode: the model runs inside the extension (default, no server)
 //   "server" mode: links are sent to the FastAPI server; if it does not
 //                  answer in time, the model inside the extension is used
+// In both modes a link that was just reported as dangerous (feed.js) is marked first.
 // =============================================================
 import { MalURLModel } from "./model.js";
+import { reported, updateFeed } from "./feed.js";
 
 const SERVER = "https://malurl-final.onrender.com"; // Render backend
 const SERVER_TIMEOUT = 8000; // ms, a sleeping free server can need a minute
@@ -83,7 +85,8 @@ async function inParallel(items, workers, job) {
 function isCheckable(url) {
   try {
     const { protocol, hostname } = new URL(url);
-    return /^https?:$/.test(protocol) && hostname !== "localhost" && !hostname.startsWith("127.");
+    return /^https?:$/.test(protocol) && hostname !== "localhost" &&
+      !/^(127|10|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.[\d.]+$/.test(hostname) && !/\.(local|localhost|internal)$/.test(hostname);
   } catch {
     return false;
   }
@@ -98,6 +101,7 @@ const cache = new Map(); // answers are kept, so scanning a page again is instan
 
 async function checkLinks(urls, onDangerous = () => {}) {
   const mode = await getMode();
+  updateFeed().then((changed) => { if (changed) cache.clear(); }, console.warn); // does not hold up the scan
   if (cache.size > 20000) cache.clear();
   const answer = (url, r) => ({ url, malicious: !["SAFE", "NOT CHECKED", "UNKNOWN"].includes(r.prediction), ...r });
   const results = new Map(), open = [];
@@ -106,8 +110,14 @@ async function checkLinks(urls, onDangerous = () => {}) {
     if (known) results.set(url, known);
     else if (!isCheckable(url)) results.set(url, answer(url, { prediction: "NOT CHECKED" }));
     else if (new URL(url).origin === SERVER) results.set(url, answer(url, { prediction: "SAFE", source: "own server" }));
-    else open.push(url);
+    else {
+      const label = await deviceModel().then((model) => reported(url, model)).catch(() => undefined);
+      if (label) results.set(url, answer(url, { prediction: label, source: mode, reported: true }));
+      else open.push(url);
+    }
   }
+  const listed = [...results.values()].filter((r) => r.reported);
+  if (listed.length) onDangerous(listed);
   const chunks = [];
   for (let i = 0; i < open.length; i += CHUNK) chunks.push(open.slice(i, i + CHUNK));
   await inParallel(chunks, mode === "server" ? 3 : 1, async (chunk) => {
@@ -128,6 +138,9 @@ async function checkLinks(urls, onDangerous = () => {}) {
   });
   return [...results.values()];
 }
+
+// Have the model and the list ready before the first scan
+chrome.runtime.onInstalled.addListener(() => { deviceModel(); updateFeed().catch(console.warn); });
 
 // ---------- messages from the pages and the popup ----------
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

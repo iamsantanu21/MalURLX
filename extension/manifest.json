@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MalURLX - Malicious Link Detector",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Click to scan the links of a page for phishing, malware and defacement. Works on your computer or with a server.",
   "permissions": [
     "activeTab",
@@ -40,7 +40,7 @@
     "128": "icon128.png"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://malurl-final.onrender.com;"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://malurl-final.onrender.com https://raw.githubusercontent.com;"
   },
   "minimum_chrome_version": "110"
 }

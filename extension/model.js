@@ -79,12 +79,18 @@ function murmur3(bytes, start, end) {
   return h | 0;
 }
 
+function fnv1a(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
 export class MalURLModel {
   // read(name) returns the unpacked bytes of a file in the model folder as an ArrayBuffer
   static async load(read) {
     const text = new TextDecoder();
-    const [info, words, trees, sites] = await Promise.all(
-      ["model.json", "text.bin.gz", "trees.bin.gz", "popular_sites.json.gz"].map(read));
+    const [info, words, trees, sites, known] = await Promise.all(
+      ["model.json", "text.bin.gz", "trees.bin.gz", "popular_sites.json.gz", "known_sites.bin.gz"].map(read));
     const m = new MalURLModel();
     Object.assign(m, JSON.parse(text.decode(info)));
 
@@ -111,6 +117,15 @@ export class MalURLModel {
 
     const s = JSON.parse(text.decode(sites));
     m.domains = new Set(s.domains); m.hosts = new Set(s.hosts); m.home = new Set(s.home_only);
+
+    // 1.3 million established sites: sorted hashes, stored as varint differences
+    const packed = new Uint8Array(known), hashes = new Uint32Array(m.knownSites);
+    for (let i = 0, k = 0, sum = 0; k < m.knownSites; k++) {
+      let gap = 0, shift = 0, b;
+      do { b = packed[i++]; gap += (b & 127) * 2 ** shift; shift += 7; } while (b > 127);
+      hashes[k] = sum += gap;
+    }
+    m.known = hashes;
     return m;
   }
 
@@ -120,6 +135,20 @@ export class MalURLModel {
     if (this.hosts.has(host) || (this.home.has(host) && host.length === normalized.length)) return true;
     const parts = host.split(".");
     for (let i = 0; i < parts.length - 1; i++) if (this.domains.has(parts.slice(i).join("."))) return true;
+    return false;
+  }
+
+  // Established sites are still checked, but the model must be much more certain
+  isKnown(normalized) {
+    const host = normalized.slice(0, hostEnd(normalized));
+    if (/[@:]/.test(host)) return false;
+    const parts = host.split(".");
+    for (let i = 0; i < parts.length - 1; i++) {
+      const h = fnv1a(parts.slice(i).join("."));
+      let low = 0, high = this.known.length;
+      while (low < high) { const mid = (low + high) >>> 1; if (this.known[mid] < h) low = mid + 1; else high = mid; }
+      if (this.known[low] === h) return true;
+    }
     return false;
   }
 
@@ -163,7 +192,7 @@ export class MalURLModel {
     if (this.isTrusted(normalized)) return { prediction: "SAFE", whitelisted: true };
     const p = this.probabilities(normalized);
     let best = 0;
-    if (p[0] < this.threshold) best = [1, 2, 3].reduce((a, b) => (p[b] > p[a] ? b : a));
+    if (p[0] < this.threshold && (p[0] < this.thresholdKnown || !this.isKnown(normalized))) best = [1, 2, 3].reduce((a, b) => (p[b] > p[a] ? b : a));
     return { prediction: this.classes[best], probabilities: Object.fromEntries(this.classes.map((c, i) => [c, p[i]])) };
   }
 }

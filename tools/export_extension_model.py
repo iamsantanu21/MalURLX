@@ -7,6 +7,7 @@ BACK, OUT = os.path.join(ROOT, 'backend'), os.path.join(ROOT, 'extension', 'mode
 if len(sys.argv) > 2: BACK, OUT = sys.argv[1:3]
 sys.path.insert(0, BACK)
 from malurl_model import MalURLModel
+from malurl_trust import KnownSites
 
 m = MalURLModel.load(os.path.join(BACK, 'malurl_model.joblib'))
 os.makedirs(OUT, exist_ok=True)
@@ -40,6 +41,8 @@ for t in dump['tree_info']:
 save('trees.bin.gz', b''.join([np.array(thr, '<f8').tobytes(), np.array(leaf, '<f8').tobytes(), np.array(left, '<i4').tobytes(),
      np.array(right, '<i4').tobytes(), np.array(roots, '<i4').tobytes(), np.array(feat, 'u1').tobytes()]))
 json.dump({'nHash': m.n_hash, 'ngram': list(m.ngram_range), 'classes': ['SAFE', 'DEFACEMENT', 'MALWARE', 'PHISHING'], 'bias': [float(x) for x in m.b],
-           'threshold': float(m.threshold), 'nodes': len(feat), 'leaves': len(leaf), 'trees': len(roots)}, open(os.path.join(OUT, 'model.json'), 'w'))
-shutil.copy(os.path.join(BACK, 'popular_sites.json.gz'), OUT)
+           'threshold': float(m.threshold), 'thresholdKnown': float(m.threshold_popular), 'version': m.version,
+           'knownSites': len(KnownSites(os.path.join(BACK, 'known_sites.bin.gz')).hashes), 'nodes': len(feat), 'leaves': len(leaf), 'trees': len(roots)}, open(os.path.join(OUT, 'model.json'), 'w'))
+for name in ('popular_sites.json.gz', 'known_sites.bin.gz'):
+    shutil.copy(os.path.join(BACK, name), OUT)
 print({f: os.path.getsize(os.path.join(OUT, f)) for f in sorted(os.listdir(OUT))})

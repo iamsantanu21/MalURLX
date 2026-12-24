@@ -51,7 +51,7 @@ function drawList() {
   $("links").replaceChildren(...places.map((p, i) => {
     const li = make("li"), button = make("button", "place " + (KINDS[p.prediction] ? p.prediction : "OTHER"));
     const host = new URL(p.url).hostname, line = make("span");
-    line.append(make("i", "", KINDS[p.prediction] || "Suspicious"), p.at === null ? ` hidden, ${host}` : ` ${host}`);
+    line.append(make("i", "", (p.reported ? "Reported " + (KINDS[p.prediction] || "").toLowerCase() : KINDS[p.prediction]) || "Suspicious"), p.at === null ? ` hidden, ${host}` : ` ${host}`);
     button.append(make("b", "", p.text || "Link without text"), line);
     button.title = p.url;
     button.addEventListener("click", () => show(i));
@@ -110,6 +110,13 @@ function describeMode(mode) {
     : "Fast and private. Links stay with you, and it works offline.";
 }
 
+async function describeList() {
+  const { feed } = await chrome.storage.local.get("feed");
+  const hours = Math.round((Date.now() - feed?.updated) / 3600e3);
+  $("list-note").textContent = !feed?.updated ? "The list of newly reported links has not been downloaded yet."
+    : `${feed.links.length.toLocaleString("en")} newly reported links, updated ${hours < 1 ? "just now" : hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`}.`;
+}
+
 (async () => {
   scan();
   const saved = await chrome.storage.local.get(["mode", "showSafe", "autoScan"]);
@@ -132,6 +139,7 @@ function describeMode(mode) {
   $("settings-button").addEventListener("click", () => {
     const open = $("settings").hidden;
     $("settings").hidden = !open;
+    describeList();
     document.querySelector("main").hidden = open;
     $("steps").hidden = open || places.length === 0;
     $("settings-button").setAttribute("aria-expanded", open);

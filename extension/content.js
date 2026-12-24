@@ -54,9 +54,9 @@
     if (error) throw new Error(error);
     markLinks(results.filter((r) => r.malicious || (showSafe === true && r.prediction === "SAFE")));
 
-    const dangerous = new Map(results.filter((r) => r.malicious).map((r) => [r.url, r.prediction]));
+    const dangerous = new Map(results.filter((r) => r.malicious).map((r) => [r.url, r]));
     places = anchors.filter((a) => dangerous.has(a.href))
-      .map((a) => ({ a, url: a.href, prediction: dangerous.get(a.href), at: isHidden(a) ? null : position(a) }))
+      .map((a) => ({ a, url: a.href, prediction: dangerous.get(a.href).prediction, reported: dangerous.get(a.href).reported === true, at: isHidden(a) ? null : position(a) }))
       .sort((x, y) => (x.at ?? 2) - (y.at ?? 2)); // hidden links come last
     current = -1;
     return {
@@ -64,8 +64,8 @@
       failed: results.filter((r) => r.error).length,
       sources: [...new Set(results.map((r) => r.source))].filter((s) => s === "server" || s === "device"),
       map: anchors.filter((a) => !isHidden(a)).slice(0, 3000).map((a) => Math.round(position(a) * 1000)),
-      places: places.slice(0, 500).map(({ a, url, prediction, at }) => ({
-        url, prediction, at, text: (a.innerText || a.textContent || a.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 120)
+      places: places.slice(0, 500).map(({ a, url, prediction, reported, at }) => ({
+        url, prediction, reported, at, text: (a.innerText || a.textContent || a.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 120)
       }))
     };
   }
@@ -127,7 +127,7 @@
     }
     const { name, color } = kind(place.prediction);
     bar.$("kind").style.background = color;
-    bar.$("title").textContent = `${name} link ${current + 1} of ${places.length}${hidden ? ", hidden on this page" : ""}`;
+    bar.$("title").textContent = `${place.reported ? "Reported " + name.toLowerCase() : name} link ${current + 1} of ${places.length}${hidden ? ", hidden on this page" : ""}`;
     bar.$("host").textContent = place.url;
   }
   function hideBar() { bar?.host.remove(); bar = null; }
