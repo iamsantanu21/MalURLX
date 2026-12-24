@@ -67,13 +67,15 @@ export async function updateFeed() {
   return true;
 }
 
-// The label when this link was reported, else undefined. Volunteers sometimes report a
-// link on a well-known site, so there only OpenPhish counts, and only for that exact page.
+// The label when this link was reported, else undefined. Volunteers sometimes report an
+// ordinary link on a well-known site, so a well-known site is never marked as a whole.
+// One page on it is, except when only TweetFeed reported it and the site is trusted.
 export async function reported(url, model) {
   await open();
   const link = normalizeUrl(url), host = hostOf(link);
   const exact = entries.get(link), site = entries.get(host);
-  const wellKnown = (exact || site) && (model.isTrusted(host) || model.isKnown(host));
-  if (exact && (!wellKnown || (exact[2] === "openphish" && link !== host))) return exact[0];
+  if (!exact && !site) return undefined;
+  const trusted = model.isTrusted(host), wellKnown = trusted || model.isKnown(host);
+  if (exact && (!wellKnown || (link !== host && (!trusted || exact[2] === "openphish")))) return exact[0];
   if (site && !wellKnown) return site[0]; // the whole site was reported
 }

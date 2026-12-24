@@ -73,3 +73,13 @@ def test_known_sites_match_real_domains_only():
     assert 'en.wikipedia.org' in server.known
     for u in ('wikipedia.org.evil.ru/x', 'wikipedia.org@evil.ru', 'vercel.app', 'github.io', ''):
         assert u not in server.known
+
+
+def test_ordinary_pages_on_big_platforms_are_safe():
+    """Criminals use a few pages on these sites, but nearly all links to them are fine."""
+    urls = ['https://github.com/iamsantanu21/MalURLX', 'https://github.com/iamsantanu21', 'https://github.com/login',
+            'https://www.facebook.com/iiserkolkata/', 'https://www.microsoft.com/en-in/windows', 'https://bit.ly/3AbCdEf',
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.linkedin.com/in/someone', 'https://t.me/durov',
+            'https://www.reddit.com/r/india/', 'https://www.google.com/search?q=login', 'https://medium.com/@someone/a-story-1a2b3c']
+    labels = client.post('/predict_batch', json={'urls': urls}).json()['predictions']
+    assert [u for u, p in zip(urls, labels) if p != 'SAFE'] == []

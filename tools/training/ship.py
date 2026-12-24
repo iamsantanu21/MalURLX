@@ -6,7 +6,14 @@ listed=set(strong.dom[(strong.u==strong.dom)]);sub=strong.assign(h=ho).groupby('
 d=json.load(gzip.open('/home/claude/new/backend/popular_sites.json.gz','rt'));rm=[x for x in d['domains'] if x in drop];print('no longer trusted',len(rm),rm[:60])
 for k in d: d[k]=[x for x in d[k] if x not in drop]
 open(N+'backend/popular_sites.json.gz','wb').write(gzip.compress(json.dumps(d,separators=(',',':')).encode(),9,mtime=0))
-L=poplist(False);L={x for x in L if x.isascii() and '.' in x and ':' not in x}
+cx=pd.read_pickle(B+'cx.pkl');rk=cx.groupby('dom')['rank'].min();nb=strong[strong.u!=strong.dom].groupby('dom').size()
+suf={l.strip().lstrip('*.!') for l in open('/home/claude/v3/data/psl.dat') if l.strip() and not l.startswith('//')}
+big={x for x in rk.index[rk<=10000] if x not in suf and x not in listed}   # huge sites stay "established" even when a few of their pages were reported
+giants=['adobe.com','facebook.com','instagram.com','microsoft.com','pinterest.com','youtube.com']   # link shorteners and file hosts are left out on purpose
+big-={'storage.googleapis.com','app.link'}   # anyone can publish there
+print('giants now trusted',len(giants),giants);print('added as established',len(big-poplist(False)),sorted((x for x in big-poplist(False)),key=lambda x:rk[x])[:150])
+d['domains']=sorted(set(d['domains'])|set(giants));open(N+'backend/popular_sites.json.gz','wb').write(gzip.compress(json.dumps(d,separators=(',',':')).encode(),9,mtime=0))
+L=poplist(False)|big;L={x for x in L if x.isascii() and '.' in x and ':' not in x}
 def fnv(s):
     h=2166136261
     for b in s.encode(): h=((h^b)*16777619)&0xffffffff

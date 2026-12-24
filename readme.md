@@ -29,22 +29,25 @@ The model runs inside the extension, so it is fast, works offline, and links sta
 
 ## Results
 
-### Current model (version 2.5.0, extension and server)
+### Current model (version 2.5.1, extension and server)
 
 Trained on about 793,000 links. Every test below uses websites that were not used in training, and the first two rows use only sites first reported on 10 to 23 December 2026, after the training data ends. The reported-links list described below is not counted in these results.
 
-| Test | Links | Version 2.4.0 | Version 2.5.0 |
+| Test | Links | Version 2.4.0 | Version 2.5.1 |
 |---|---:|---:|---:|
 | New phishing caught, OpenPhish | 3,235 | 92.0% | **96.4%** |
 | New phishing caught, TweetFeed | 1,057 | 49.8% | **68.4%** |
 | Phishing caught, JPCERT/CC | 4,000 | 68.6% | **93.8%** |
 | Scam sites caught, Destroylist | 4,000 | 36.5% | **79.2%** |
 | Malware links caught, TweetFeed | 2,524 | 79.4% | **92.1%** |
+| Safe page links wrongly flagged, all sites, as they occur | 40,000 | 5.6% | **0.3%** |
 | Safe page links wrongly flagged, sites outside the top 1 million | 4,431 | 13.8% | **3.4%** |
 | Journal and university links wrongly flagged | 4,484 | 4.2% | **2.7%** |
 | Safe software downloads wrongly flagged | 465 | 22.4% | **0.9%** |
 
 False alarms on sites in the top 1 million are below 1%, but that figure is helped by the list of established sites, so the rows above are the better guide. On the older Kaggle data the current model is weaker than the paper model: 89.6% accuracy against 95.4%, because many old phishing links there look like ordinary pages.
+
+Version 2.5.1 uses the same model as 2.5.0, but treats very popular sites such as GitHub as established even though criminals have used a few of their pages.
 
 **Training sources.** Dangerous links: [OpenPhish](https://github.com/openphish/public_feed), [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), [JPCERT/CC](https://github.com/JPCERTCC/phishurl-list), [TweetFeed](https://github.com/0xDanielLopez/TweetFeed), [Criminal IP](https://github.com/criminalip/Daily-Mal-Phishing), [Destroylist](https://github.com/phishdestroy/destroylist) and the Kaggle dataset. Safe links: [Chrome UX Report](https://github.com/zakird/crux-top-lists), links to journals and universities, and page and download links collected from about 50 open repositories, such as Homebrew, yt-dlp, MDN and recipe-scrapers.
 
@@ -94,7 +97,7 @@ flowchart LR
 
 The training code and the server use the same feature file, [`malurl_features.py`](backend/malurl_features.py). The extension runs the same model in JavaScript ([`model.js`](extension/model.js)); both gave the same label for all 61,753 URLs in a comparison test.
 
-4. **Established sites.** About 1.3 million established sites that no feed has reported are still checked, but the model must be much more certain before it warns.
+4. **Established sites.** Links on about 1.3 million established sites are still checked, but the model must be much more certain before it warns.
 5. **Newly reported links.** The extension downloads two public lists (OpenPhish and TweetFeed) when a scan finds its copy older than 6 hours, and marks those links as "Reported". See [`feed.js`](extension/feed.js).
 
 If the server does not answer within 8 seconds, the extension uses its own model.
@@ -218,6 +221,7 @@ rm -r malurlx-extension
 - It still flags about 3 in 100 safe links on lesser-known sites.
 - It misses some new threats: about 4% of new OpenPhish links and about 30% of the harder TweetFeed ones.
 - Sites on the trusted list are not checked by the model, so a hacked popular site would be missed.
+- Bad pages on big platforms such as GitHub, Google Sites or link shorteners are mostly found only when they are on the list of reported links: the model alone catches about 6% of them.
 
 This is a research project. Do not rely on it as your only protection.
 
