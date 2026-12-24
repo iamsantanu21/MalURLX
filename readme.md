@@ -29,27 +29,27 @@ The model runs inside the extension, so it is fast, works offline, and links sta
 
 ## Results
 
-### Current model (version 2.5.1, extension and server)
+### Current model (version 2.5.2, extension and server)
 
-Trained on about 793,000 links. Every test below uses websites that were not used in training, and the first two rows use only sites first reported on 10 to 23 December 2026, after the training data ends. The reported-links list described below is not counted in these results.
+Trained on about 837,000 links. Every test below uses websites that were not used in training, and the first two rows use only sites first reported on 10 to 23 December 2026, after the training data ends. The reported-links list described below is not counted in these results.
 
-| Test | Links | Version 2.4.0 | Version 2.5.1 |
+| Test | Links | Version 2.4.0 | Version 2.5.2 |
 |---|---:|---:|---:|
-| New phishing caught, OpenPhish | 3,235 | 92.0% | **96.4%** |
-| New phishing caught, TweetFeed | 1,057 | 49.8% | **68.4%** |
-| Phishing caught, JPCERT/CC | 4,000 | 68.6% | **93.8%** |
-| Scam sites caught, Destroylist | 4,000 | 36.5% | **79.2%** |
-| Malware links caught, TweetFeed | 2,524 | 79.4% | **92.1%** |
-| Safe page links wrongly flagged, all sites, as they occur | 40,000 | 5.6% | **0.3%** |
-| Safe page links wrongly flagged, sites outside the top 1 million | 4,431 | 13.8% | **3.4%** |
-| Journal and university links wrongly flagged | 4,484 | 4.2% | **2.7%** |
+| New phishing caught, OpenPhish | 3,235 | 92.0% | **95.7%** |
+| New phishing caught, TweetFeed | 1,057 | 49.8% | **67.1%** |
+| Phishing caught, JPCERT/CC | 4,000 | 68.6% | **93.4%** |
+| Scam sites caught, Destroylist | 4,000 | 36.5% | **77.1%** |
+| Malware links caught, TweetFeed | 2,524 | 79.4% | **92.2%** |
+| Safe page links wrongly flagged, all sites, as they occur | 40,000 | 5.6% | **0.2%** |
+| Safe page links wrongly flagged, sites outside the top 1 million | 4,431 | 13.8% | **2.9%** |
+| Journal and university links wrongly flagged | 4,484 | 4.2% | **2.5%** |
 | Safe software downloads wrongly flagged | 465 | 22.4% | **0.9%** |
 
-False alarms on sites in the top 1 million are below 1%, but that figure is helped by the list of established sites, so the rows above are the better guide. On the older Kaggle data the current model is weaker than the paper model: 89.6% accuracy against 95.4%, because many old phishing links there look like ordinary pages.
+False alarms on sites in the top 1 million are below 1%, but that figure is helped by the list of established sites, so the rows above are the better guide. On the older Kaggle data the current model is weaker than the paper model: 89.5% accuracy against 95.4%, because many old phishing links there look like ordinary pages.
 
-Version 2.5.1 uses the same model as 2.5.0, but treats very popular sites such as GitHub as established even though criminals have used a few of their pages.
+**Personal sites on free hosting** (GitHub Pages, Vercel, Netlify): version 2.5.1 wrongly flagged 39% of 3,314 real portfolio and project links, because phishing lists contain many student practice pages. Version 2.5.2 flags 4.9%. The price is that it catches 84% of phishing on GitHub Pages instead of 94%.
 
-**Training sources.** Dangerous links: [OpenPhish](https://github.com/openphish/public_feed), [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), [JPCERT/CC](https://github.com/JPCERTCC/phishurl-list), [TweetFeed](https://github.com/0xDanielLopez/TweetFeed), [Criminal IP](https://github.com/criminalip/Daily-Mal-Phishing), [Destroylist](https://github.com/phishdestroy/destroylist) and the Kaggle dataset. Safe links: [Chrome UX Report](https://github.com/zakird/crux-top-lists), links to journals and universities, and page and download links collected from about 50 open repositories, such as Homebrew, yt-dlp, MDN and recipe-scrapers.
+**Training sources.** Dangerous links: [OpenPhish](https://github.com/openphish/public_feed), [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), [JPCERT/CC](https://github.com/JPCERTCC/phishurl-list), [TweetFeed](https://github.com/0xDanielLopez/TweetFeed), [Criminal IP](https://github.com/criminalip/Daily-Mal-Phishing), [Destroylist](https://github.com/phishdestroy/destroylist) and the Kaggle dataset. Safe links: [Chrome UX Report](https://github.com/zakird/crux-top-lists), links to journals and universities, page and download links collected from about 50 open repositories, such as Homebrew, yt-dlp, MDN and recipe-scrapers, and personal sites from [developer-portfolios](https://github.com/emmabostian/developer-portfolios), [is-a.dev](https://github.com/is-a-dev/register) and [js.org](https://github.com/js-org/js.org).
 
 ### Model in the paper
 
@@ -169,7 +169,7 @@ curl -X POST http://127.0.0.1:8010/predict \
   "url": "http://br-icloud.com.br",
   "normalized": "br-icloud.com.br",
   "prediction": "PHISHING",
-  "probabilities": {"SAFE": 0.192, "DEFACEMENT": 0.000, "MALWARE": 0.000, "PHISHING": 0.807}
+  "probabilities": {"SAFE": 0.130, "DEFACEMENT": 0.000, "MALWARE": 0.001, "PHISHING": 0.869}
 }
 ```
 
@@ -219,6 +219,7 @@ rm -r malurlx-extension
 
 - The model reads only the URL. It does not inspect page content or JavaScript.
 - It still flags about 3 in 100 safe links on lesser-known sites.
+- It still flags about 1 in 20 personal sites on free hosting such as GitHub Pages.
 - It misses some new threats: about 4% of new OpenPhish links and about 30% of the harder TweetFeed ones.
 - Sites on the trusted list are not checked by the model, so a hacked popular site would be missed.
 - Bad pages on big platforms such as GitHub, Google Sites or link shorteners are mostly found only when they are on the list of reported links: the model alone catches about 6% of them.
