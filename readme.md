@@ -232,3 +232,9 @@ This is a research project. Do not rely on it as your only protection.
 
 Santanu Mondal, Ankit Kumar and Amarjeet Paswan
 Department of Computer Science, Pondicherry University, India
+
+## License
+
+The code is released under the [MIT License](LICENSE). Copyright © 2026 Santanu Mondal, Ankit Kumar and Amarjeet Paswan.
+
+The license does not cover the paper and its figures in `paper/`, or data that belongs to others: the Kaggle dataset and the public lists named under "Training sources" keep their own terms.
