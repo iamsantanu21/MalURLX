@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MalURLX - Malicious Link Detector",
-  "version": "2.5.2",
+  "version": "2.5.3",
   "description": "Click to scan the links of a page for phishing, malware and defacement. Works on your computer or with a server.",
   "permissions": [
     "activeTab",

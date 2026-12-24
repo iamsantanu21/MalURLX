@@ -2,10 +2,10 @@
 
 **Malicious URL detection in the browser, using character TF-IDF and lexical features.**
 
-MalURLX is a Chrome extension (Manifest V3). Click its icon to check every link on the page you are on. It marks **phishing**, **malware** and **defacement** links, shows where they are on a small map of the page, and takes you to them one by one.
+MalURLX is a browser extension (Manifest V3) for Chrome, Edge, Brave, Opera and Vivaldi. Click its icon to check every link on the page you are on. It marks **phishing**, **malware** and **defacement** links, shows where they are on a small map of the page, and takes you to them one by one.
 
 <p align="center">
-  <a href="https://github.com/iamsantanu21/MalURLX/raw/main/downloads/malurlx-extension.zip"><img src="https://img.shields.io/badge/Download-Chrome_Extension-22c55e?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download the Chrome extension" height="42"></a>
+  <a href="https://github.com/iamsantanu21/MalURLX/raw/main/downloads/malurlx-extension.zip"><img src="https://img.shields.io/badge/Download-Browser_Extension-22c55e?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download the Chrome extension" height="42"></a>
   &nbsp;
   <a href="https://iamsantanu21.github.io/projects/MalURLX/"><img src="https://img.shields.io/badge/Visit-Website-0f172a?style=for-the-badge&logo=github&logoColor=white" alt="Visit the MalURLX website" height="42"></a>
 </p>
@@ -15,6 +15,8 @@ MalURLX is a Chrome extension (Manifest V3). Click its icon to check every link 
 | 1. Download | 2. Unzip | 3. Turn on Developer mode | 4. Load |
 |:---:|:---:|:---:|:---:|
 | [Get the ZIP](https://github.com/iamsantanu21/MalURLX/raw/main/downloads/malurlx-extension.zip) | Open the downloaded file | Go to `chrome://extensions` and use the top-right switch | Click **Load unpacked** and pick the `malurlx-extension` folder |
+
+**Browsers:** tested in Chrome 110 or newer. Edge, Brave, Opera and Vivaldi use the same engine and should work the same way; open `edge://extensions`, `brave://extensions` and so on instead of `chrome://extensions`. Firefox, Safari and phones are not supported yet.
 
 The model runs inside the extension, so it is fast, works offline, and links stay on your computer. You can also choose to check links with the MalURLX server.
 
@@ -29,7 +31,7 @@ The model runs inside the extension, so it is fast, works offline, and links sta
 
 ## Results
 
-### Current model (version 2.5.2, extension and server)
+### Current model (since version 2.5.2, extension and server)
 
 Trained on about 837,000 links. Every test below uses websites that were not used in training, and the first two rows use only sites first reported on 10 to 23 December 2026, after the training data ends. The reported-links list described below is not counted in these results.
 
@@ -146,7 +148,7 @@ docker run -p 8080:8080 malurlx
 
 ### 2. Load the extension
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
+1. Open `chrome://extensions` (in Edge `edge://extensions`, in Brave `brave://extensions`) and turn on **Developer mode**.
 2. Click **Load unpacked** and select the `extension/` folder.
 3. To use your local API in **Server** mode, set `SERVER` in `extension/background.js` to `http://127.0.0.1:8010`, and replace the server address in `host_permissions` and `content_security_policy` in `extension/manifest.json`.
 

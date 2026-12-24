@@ -9,7 +9,7 @@
     SAFE: { name: "Safe", color: "#1e8a5b" } // only with "Show safe links in green"
   };
   const kind = (label) => KINDS[label] || { name: "Suspicious", color: "#9a7400" };
-  const marked = new Map(); // link -> its own style and title before we marked it
+  const marked = new Map(); // link -> its own style and title before we marked it, and what it looked like
   let places = [];          // dangerous links in page order: { a, url, prediction }
   let current = -1;
 
@@ -25,17 +25,25 @@
   function markLinks(results) {
     if (results.length === 0) return;
     const labels = new Map(results.map((r) => [r.url, r.prediction]));
-    document.querySelectorAll("a").forEach((a) => {
-      const label = labels.get(a.href);
-      if (!label) return;
-      const { name, color } = kind(label);
-      if (!marked.has(a)) marked.set(a, [a.getAttribute("style"), a.getAttribute("title")]);
+    const links = [...document.querySelectorAll("a")].filter((a) => labels.has(a.href));
+    // Read every link before changing any, so the page is laid out only once
+    for (const a of links) {
+      if (marked.has(a)) continue;
+      const own = getComputedStyle(a);
+      marked.set(a, [a.getAttribute("style"), a.getAttribute("title"), {
+        filled: own.backgroundImage !== "none" || !/^(transparent|rgba\(.*, 0\))$/.test(own.backgroundColor),
+        round: own.borderRadius !== "0px"
+      }]);
+    }
+    for (const a of links) {
+      const label = labels.get(a.href), { name, color } = kind(label), { filled, round } = marked.get(a)[2];
       a.style.outline = `2px solid ${color}`; // an outline does not move the page
       a.style.outlineOffset = "2px";
-      a.style.borderRadius = "3px";
-      a.style.backgroundColor = `${color}1f`;
+      // A button keeps its own colour and shape, otherwise its text can become unreadable
+      if (!round) a.style.borderRadius = "3px";
+      if (!filled) a.style.backgroundColor = `${color}1f`;
       a.title = label === "SAFE" ? "MalURLX: no danger found" : `⚠️ ${name} link detected`;
-    });
+    }
   }
 
   // ---------- scan ----------
